@@ -95,3 +95,14 @@ documentation and the runner images.
   views every user sees.
 - **Hosted unit tests run the whole app.** `FilelightTests` uses the app as its test host, so a
   window and the sidebar exist while the model tests run.
+- **Homebrew on the Intel runners.** Homebrew treats Intel macOS as Tier 3 and no longer
+  builds bottles for it, so `brew install xcodegen` compiled XcodeGen from source: 5 to 15
+  minutes of every Intel job, against about 10 seconds on Apple silicon. CI downloads
+  XcodeGen's own release build instead (1 second), with Homebrew as the fallback. Avoid other
+  Homebrew formulae in the Intel jobs for the same reason.
+- **Docker Hub from hosted runners.** Pulling `swift:6.2-noble` for the Linux job failed with
+  "unauthorized: incorrect username or password" on two runs in a row, although the image is
+  public. The Linux job now installs the toolchain from swift.org and checks its signature.
+- **Apple silicon runner capacity.** `macos-26` and `macos-15` jobs often wait 10 minutes or
+  more for a runner, and some were dropped as "not acquired by Runner". Re-running the failed
+  jobs has always worked so far.
