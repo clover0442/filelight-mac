@@ -4,11 +4,11 @@
 #
 # Checks that IconServices answers, which the UI tests need: XCUITest reads the app's
 # accessibility tree, and AppKit then builds the Apple menu's Recent Items with their icons. On
-# the macos-26-intel image (December 2026) iconservicesagent never replied, not even after a
-# restart, so every UI query timed out with the app's main thread waiting on it.
+# the macos-26-intel image (December 2026) iconservicesagent never replied, so every UI query
+# timed out with the app's main thread waiting on it.
 #
-# Exit status 0 if an icon arrives (possibly after restarting the agents), 1 otherwise, with a
-# notice or warning annotation either way.
+# Exit status 0 if an icon arrives within the time limit, 1 otherwise, with a notice or warning
+# annotation either way.
 #
 # Usage: Tools/ci/check_icon_services.sh <label for the annotation>
 label=${1:-IconServices}
@@ -31,15 +31,11 @@ icon() {
 }
 
 start=$(date +%s)
-if icon 120; then
+if icon 150; then
   echo "::notice title=$label::IconServices answered after $(( $(date +%s) - start )) s"
   exit 0
 fi
-launchctl kickstart -k "gui/$(id -u)/com.apple.iconservices.iconservicesagent" || true
-sudo -n launchctl kickstart -k system/com.apple.iconservices.iconservicesd || true
-if icon 120; then
-  echo "::notice title=$label::IconServices answered after restarting its agents, $(( $(date +%s) - start )) s"
-  exit 0
-fi
+# No restart attempt: `launchctl kickstart -k` on the hung agent blocked for over 20 minutes.
+pgrep -lf iconservices || true
 echo "::warning title=$label::IconServices did not answer in $(( $(date +%s) - start )) s, so the UI tests were skipped on this runner (see Tools/ci/check_icon_services.sh)"
 exit 1

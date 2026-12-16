@@ -72,5 +72,19 @@ documentation and the runner images.
 | Intel Macs stop at macOS 26; macOS 27 is Apple silicon only | Apple's macOS 27 compatibility page | |
 | Xcode 27 needs Apple silicon and macOS 26.6+, still builds x86_64 for targets below 27 | Xcode 27 release notes | |
 | Liquid Glass SwiftUI API unchanged in macOS 27 | SDK diff of `glassEffect`, `GlassEffectContainer` | |
-| `macos-26`, `macos-26-intel`, `macos-15-intel` runners exist | CI (automatic) | |
-| Xcode version on each runner | CI notice "Environment" (automatic) | |
+| `macos-26`, `macos-26-intel`, `macos-15-intel` runners exist | CI (automatic) | Confirmed December 2026. The arm64 jobs often wait, and GitHub sometimes drops them after 15 minutes ("not acquired by Runner"), which shows as cancelled |
+| Xcode version on each runner | CI notice "Environment" (automatic) | `macos-26` and `macos-26-intel`: macOS 26.7.3, Xcode 26.6 (17F113), Swift 6.3.3 |
+
+## CI notes
+
+- **UI tests on `macos-26-intel`.** Both UI tests failed with "process main thread busy for
+  30.0s". Sampling the app during the tests (`Tools/ci/sample_app.sh`, summarised by
+  `Tools/ci/main_thread_report.py`) showed the main thread inside XCUITest's own accessibility
+  snapshot: AppKit fills the Apple menu's Recent Items for inspection and waits on a synchronous
+  XPC reply from `iconservicesagent`. A direct icon request from `osascript` got no answer
+  in 4 minutes, and `launchctl kickstart -k` on the agent then blocked for over 20 minutes. The same tests pass in 21 s on
+  `macos-26` (Apple silicon), so this is a runner image defect, not the app. CI now probes
+  IconServices first (`Tools/ci/check_icon_services.sh`) and skips the UI tests, with a warning,
+  where it does not answer. Release build and unit tests still run there.
+- **Hosted unit tests run the whole app.** `FilelightTests` uses the app as its test host, so a
+  window and the sidebar exist while the model tests run.
