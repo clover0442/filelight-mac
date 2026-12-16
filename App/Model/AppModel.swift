@@ -67,8 +67,16 @@ final class AppModel {
     private(set) var treeVersion = 0
     /// The folder at the centre of the map.
     private(set) var current: NodeID?
-    /// Keyboard and inspector selection.
-    var selection: NodeID?
+    /// The focused item: the one the map highlights and the arrow keys move from. Setting it
+    /// selects only that item.
+    var selection: NodeID? {
+        didSet {
+            if !isSelectingSeveral { selectedNodes = selection.map { [$0] } ?? [] }
+        }
+    }
+    /// Everything selected; more than `selection` after a multiple selection in the inspector.
+    private(set) var selectedNodes: Set<NodeID> = []
+    @ObservationIgnored private var isSelectingSeveral = false
     /// What the pointer is over, on the map or in the inspector list.
     var hovered: MapItem?
     var ringDepth: Int
@@ -100,6 +108,20 @@ final class AppModel {
         operation?.cancel()
         loadTask?.cancel()
     }
+
+    // MARK: Selection
+
+    /// Selects several items (the inspector list); the focus stays put if it is one of them.
+    func select(_ nodes: Set<NodeID>) {
+        isSelectingSeveral = true
+        defer { isSelectingSeveral = false }
+        selectedNodes = nodes
+        if let selection, nodes.contains(selection) { return }
+        selection = nodes.min()
+    }
+
+    /// The selected items in tree order (largest first among siblings), for file actions.
+    var orderedSelection: [NodeID] { selectedNodes.sorted() }
 
     // MARK: Derived state
 
@@ -452,9 +474,8 @@ final class AppModel {
         guard changed else { return }
         self.tree = tree
         treeVersion += 1
-        if let selection, tree.isRemoved(selection) || tree.node(atPath: tree.path(selection)) == nil {
-            self.selection = nil
-        }
+        let remaining = selectedNodes.filter { !tree.isRemoved($0) && tree.node(atPath: tree.path($0)) != nil }
+        if remaining != selectedNodes { select(remaining) }
         hovered = nil
         // If the folder shown went away, fall back to the nearest folder that still exists.
         var path = shownPath

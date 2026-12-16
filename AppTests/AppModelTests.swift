@@ -139,6 +139,36 @@ struct AppModelTests {
         #expect(restored.size(restored.root) == sizeBefore)
     }
 
+    @Test func multipleSelectionKeepsFocusAndShrinksWhenItemsGo() async throws {
+        model.open(path: fixture.path)
+        try await waitUntilReady()
+        let tree = try #require(model.tree)
+        let alpha = try #require(tree.node(atPath: fixture.path + "/alpha"))
+        let beta = try #require(tree.node(atPath: fixture.path + "/beta"))
+        let gamma = try #require(tree.node(atPath: fixture.path + "/gamma.bin"))
+
+        model.selection = beta
+        model.select([alpha, beta, gamma])
+        #expect(model.selection == beta, "the focus stays on an item that is still selected")
+        #expect(model.selectedNodes == [alpha, beta, gamma])
+        #expect(model.orderedSelection == [alpha, gamma, beta], "tree order: largest first")
+
+        model.select([alpha, gamma])
+        #expect(model.selection == alpha)
+
+        model.requestPermanentDeletion(model.orderedSelection)
+        model.confirmPermanentDeletion()
+        #expect(model.selectedNodes.isEmpty)
+        #expect(model.selection == nil)
+
+        // Choosing one item, as the map does, replaces a multiple selection.
+        let after = try #require(model.tree)
+        let remainingBeta = try #require(after.node(atPath: fixture.path + "/beta"))
+        model.select([remainingBeta, after.root])
+        model.selection = remainingBeta
+        #expect(model.selectedNodes == [remainingBeta])
+    }
+
     @Test func deletionNeedsConfirmation() async throws {
         model.open(path: fixture.path)
         try await waitUntilReady()

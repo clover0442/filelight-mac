@@ -12,7 +12,11 @@ struct InspectorView: View {
     var body: some View {
         if let tree = model.tree, let current = model.current, model.phase == .ready {
             VStack(spacing: 0) {
-                InspectorHeader(tree: tree, node: model.selection ?? current, shownFolder: current)
+                if model.selectedNodes.count > 1 {
+                    MultipleSelectionHeader(tree: tree, nodes: model.orderedSelection)
+                } else {
+                    InspectorHeader(tree: tree, node: model.selection ?? current, shownFolder: current)
+                }
                 Divider()
                 ContentsList(model: model, tree: tree, folder: current)
             }
@@ -20,6 +24,33 @@ struct InspectorView: View {
             ContentUnavailableView("Nothing Selected", systemImage: "info.circle",
                                    description: Text("Scan a folder to see what it contains."))
         }
+    }
+}
+
+/// Several items selected in the list: how many, and how much space they take together.
+struct MultipleSelectionHeader: View {
+    let tree: FileTree
+    let nodes: [NodeID]
+
+    var body: some View {
+        let total = nodes.reduce(UInt64(0)) { $0 + tree.size($1) }
+        HStack(spacing: 12) {
+            Image(systemName: "square.stack.3d.up")
+                .font(.system(size: 30))
+                .foregroundStyle(.secondary)
+                .frame(width: 48, height: 48)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(nodes.count) items selected")
+                    .font(.title3.weight(.semibold))
+                Text("\(Format.bytes(total)) on disk")
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+            Spacer(minLength: 0)
+        }
+        .padding()
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -105,7 +136,7 @@ struct ContentsList: View {
     var body: some View {
         let children = Array(tree.children(folder).prefix(Self.limit))
         let total = max(tree.size(folder), 1)
-        List(selection: $model.selection) {
+        List(selection: Binding(get: { model.selectedNodes }, set: { model.select($0) })) {
             Section {
                 ForEach(children, id: \.self) { child in
                     ContentsRow(tree: tree, node: child, fraction: Double(tree.size(child)) / Double(total),
@@ -124,20 +155,24 @@ struct ContentsList: View {
             }
         }
         .contextMenu(forSelectionType: NodeID.self) { selection in
-            if let node = selection.first {
-                FileContextMenu(model: model, tree: tree, node: node, isShownFolder: false)
+            if !selection.isEmpty {
+                FileContextMenu(model: model, tree: tree, nodes: selection.sorted(), isShownFolder: false)
             }
         } primaryAction: { selection in
-            guard let node = selection.first else { return }
-            if tree.isDirectory(node) { model.zoom(into: node) } else { FileActions.open(tree.url(node)) }
+            // Double-click or Return: zoom into a lone folder, otherwise open the items.
+            if selection.count == 1, let node = selection.first, tree.isDirectory(node) {
+                model.zoom(into: node)
+            } else {
+                for node in selection.sorted() { FileActions.open(tree.url(node)) }
+            }
         }
         .onKeyPress(.space) {
-            guard let node = model.selection else { return .ignored }
-            QuickLook.shared.toggle([tree.url(node)])
+            guard !model.selectedNodes.isEmpty else { return .ignored }
+            QuickLook.shared.toggle(model.orderedSelection.map { tree.url($0) })
             return .handled
         }
-        .onChange(of: model.selection) { _, node in
-            if let node { QuickLook.shared.update([tree.url(node)]) }
+        .onChange(of: model.selectedNodes) { _, nodes in
+            if !nodes.isEmpty { QuickLook.shared.update(nodes.sorted().map { tree.url($0) }) }
         }
         .accessibilityIdentifier("ContentsList")
     }

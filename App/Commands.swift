@@ -52,17 +52,15 @@ struct FilelightCommands: Commands {
             .disabled(targetURLs(includingShownFolder: false) == nil)
             Divider()
             Button("Move to Trash") {
-                if let model, let node = model.selection {
-                    model.moveToTrash([node], undoManager: NSApp.keyWindow?.undoManager)
-                }
+                if let model { model.moveToTrash(model.orderedSelection, undoManager: NSApp.keyWindow?.undoManager) }
             }
             .keyboardShortcut(.delete, modifiers: .command)
-            .disabled(model?.selection == nil)
+            .disabled(model?.selectedNodes.isEmpty ?? true)
             Button("Delete Immediately…") {
-                if let model, let node = model.selection { model.requestPermanentDeletion([node]) }
+                if let model { model.requestPermanentDeletion(model.orderedSelection) }
             }
             .keyboardShortcut(.delete, modifiers: [.command, .option])
-            .disabled(model?.selection == nil)
+            .disabled(model?.selectedNodes.isEmpty ?? true)
         }
 
         CommandGroup(before: .toolbar) {
@@ -116,7 +114,7 @@ struct FilelightCommands: Commands {
     /// The selection, or with `includingShownFolder` the folder shown when nothing is selected.
     private func targetURLs(includingShownFolder: Bool) -> [URL]? {
         guard let model, let tree = model.tree else { return nil }
-        if let node = model.selection { return [tree.url(node)] }
+        if !model.selectedNodes.isEmpty { return model.orderedSelection.map { tree.url($0) } }
         if includingShownFolder, let url = model.currentURL { return [url] }
         return nil
     }

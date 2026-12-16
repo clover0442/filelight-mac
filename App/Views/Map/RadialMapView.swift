@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 // SPDX-FileCopyrightText: 2026 Filelight for macOS contributors
 
+import Accessibility
 import AppKit
 import FilelightCore
 import SwiftUI
@@ -27,7 +28,7 @@ struct RadialMapView: View {
         let renderer = MapRenderer(
             map: map, colors: layout.colors, geometry: geometry,
             highlighted: highlightedReference,
-            selected: model.selection.flatMap { map.reference(for: $0) },
+            selected: Set(model.selectedNodes.compactMap { map.reference(for: $0) }),
             gap: Color(nsColor: .windowBackgroundColor), accent: .accentColor,
             differentiateWithoutColor: differentiateWithoutColor, isDark: colorScheme == .dark
         )
@@ -77,6 +78,10 @@ struct RadialMapView: View {
         .accessibilityLabel(Text("Disk usage map"))
         .accessibilityValue(Text(Format.bytes(map.rootSize)))
         .accessibilityChildren { accessibilityElements }
+        .accessibilityChartDescriptor(MapChartDescriptor(
+            title: tree.name(map.root),
+            items: (map.rings.first ?? []).map { (name: accessibilityLabel(for: $0), size: $0.size) }
+        ))
         .accessibilityIdentifier("RadialMap")
     }
 
@@ -253,13 +258,33 @@ struct RadialMapView: View {
     }
 }
 
+/// Audio Graphs for VoiceOver: the shown folder's first ring as a bar chart of sizes.
+struct MapChartDescriptor: AXChartDescriptorRepresentable {
+    let title: String
+    let items: [(name: String, size: UInt64)]
+
+    func makeChartDescriptor() -> AXChartDescriptor {
+        let largest = Double(items.map(\.size).max() ?? 0)
+        let xAxis = AXCategoricalDataAxisDescriptor(title: String(localized: "Item"), categoryOrder: items.map(\.name))
+        let yAxis = AXNumericDataAxisDescriptor(title: String(localized: "Size on disk"), range: 0 ... max(largest, 1),
+                                                gridlinePositions: []) { value in
+            Format.bytes(UInt64(max(value, 0)))
+        }
+        let series = AXDataSeriesDescriptor(name: title, isContinuous: false,
+                                            dataPoints: items.map { AXDataPoint(x: $0.name, y: Double($0.size)) })
+        return AXChartDescriptor(title: title,
+                                 summary: String(localized: "The largest items in \(title), by size on disk."),
+                                 xAxis: xAxis, yAxis: yAxis, additionalAxes: [], series: [series])
+    }
+}
+
 /// Everything needed to draw one frame, as plain values so the Canvas renderer needs no actor.
 struct MapRenderer {
     let map: RadialMap
     let colors: [[SegmentColor]]
     let geometry: MapGeometry
     let highlighted: SegmentReference?
-    let selected: SegmentReference?
+    let selected: Set<SegmentReference>
     let gap: Color
     let accent: Color
     let differentiateWithoutColor: Bool
@@ -286,7 +311,8 @@ struct MapRenderer {
                 }
             }
         }
-        if let selected, map.rings.indices.contains(selected.ring), map.rings[selected.ring].indices.contains(selected.index) {
+        for selected in selected where map.rings.indices.contains(selected.ring)
+            && map.rings[selected.ring].indices.contains(selected.index) {
             context.stroke(geometry.path(for: map[selected]), with: .color(accent),
                            style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
         }

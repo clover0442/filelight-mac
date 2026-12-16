@@ -64,6 +64,10 @@ signature, so you need to grant access again after each rebuild.
 - With the map focused, the arrow keys move between segments, Return zooms in or opens, and
   Space shows Quick Look.
 - Hover over a segment for its size and item count.
+- The inspector (⌥⌘I) lists the folder's contents by size. Select several items there with ⌘ or
+  ⇧ to move them to the Trash, copy their paths or preview them together.
+- With VoiceOver, the map's segments are listed as elements, and the first ring is available as
+  an Audio Graph.
 - Make the window bigger to see more detail; add or remove rings with ⌘+ and ⌘−.
 - Drop a folder on the window or the Dock icon, use **Services › View Disk Usage Statistics**
   in Finder, or run `open -a Filelight ~/Some/Folder`.
@@ -73,8 +77,8 @@ signature, so you need to grant access again after each rebuild.
 Filelight counts the space files take on disk (allocated size), like `du`, so sparse files count
 only what is stored. Hard links are counted once. Like upstream Filelight, it does not count the
 space folders themselves take, so totals can be a little below `du -sk`. iCloud files that are
-not downloaded count as zero and are never downloaded by a scan. APFS clones are counted in full for each copy, as Finder
-and `du` do. Scanning the startup disk does not count the Data volume twice through its
+not downloaded count as zero and are never downloaded by a scan. APFS clones are counted in
+full for each copy, as Finder and `du` do. Scanning the startup disk does not count the Data volume twice through its
 firmlinks.
 
 ## Project layout
