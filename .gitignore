@@ -1,33 +1,27 @@
 # SPDX-License-Identifier: CC0-1.0
 # SPDX-FileCopyrightText: none
-# Ignore the following files
+
+# macOS
+.DS_Store
+
+# Xcode project is generated from project.yml by XcodeGen (`make project`)
+/Filelight.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+DerivedData/
+/build/
+
+# SwiftPM
+.build/
+.swiftpm/
+Package.resolved
+
+# Release artefacts
+/dist/
+*.dmg
+
+# Editors
+.vscode/
+.idea/
 *~
-*.[oa]
-*.diff
-*.kate-swp
-*.kdev4
-.kdev_include_paths
-*.kdevelop.pcs
-*.moc
-*.moc.cpp
-*.orig
-*.user
 .*.swp
-.swp.*
-Doxyfile
-Makefile
-avail
-random_seed
-/build*/
-CMakeLists.txt.user*
-*.unc-backup*
-.cmake/
-/.clang-format
-/compile_commands.json
-.clangd
-.cache
-.idea
-/cmake-build*
-/.flatpak*
-src/qml/qml.generated.qrc
-/.vscode/
