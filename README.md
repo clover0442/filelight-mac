@@ -1,26 +1,90 @@
-# Filelight
+# Filelight for macOS
 
-Filelight allows you to understand exactly where your diskspace is being used by
-graphically representating your filesystem as a set of concentric
-segmented-rings.
+Filelight shows where your disk space goes, drawn as a set of concentric, segmented rings.
+Each ring is one folder level deeper; each segment's angle is its share of the folder you are
+looking at. This is a native macOS port of [KDE's Filelight](https://apps.kde.org/filelight),
+rewritten in Swift and SwiftUI. It is not affiliated with KDE (see [NOTICE.md](NOTICE.md)).
 
-# Useful Tips
+> **Status:** in development. There is no release yet; build from source.
 
-- Click on directories to center the view there
-- Click on files to launch the application associated with them
-- Middle click to open files/directories with your file browser
-- Increase the window size to see more detail
-- Hover over segments to find out more information
-- You can specify a directory to scan on startup from the command line like this: `filelight /home/me/foobar`
+## Requirements
 
-# Bug Reporting
+- macOS 14 Sonoma or later, on Apple silicon or Intel. The app is a single Universal binary.
+  (macOS 27 runs on Apple silicon only, so Intel Macs are supported up to macOS 26 Tahoe.)
+- To build: Xcode 26 or later, and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
+  (`brew install xcodegen`).
 
-There are less bugs everyday! Please report bugs at https://bugs.kde.org/
+## Build from source
 
-# Enjoy!
+```bash
+git clone https://github.com/clover0442/filelight-mac.git
+```
 
-We hope you enjoy using Filelight!
+```bash
+cd filelight-mac && make build
+```
 
-Martin Sandsmark <martin.sandsmark@kde.org>
+The app is written to `build/DerivedData/Build/Products/Release/Filelight.app`. Copy it to
+`/Applications`. `make run` builds and opens it, and `make test` runs every test suite.
+`make project` only generates `Filelight.xcodeproj`, for working in Xcode.
 
-Max Howell <max.howell@methylblue.com>
+## Installing a downloaded build
+
+Releases are not notarised, because the project has no paid Apple Developer membership.
+The first time you open a downloaded copy, macOS blocks it:
+
+1. Open Filelight once and dismiss the warning.
+2. Open **System Settings › Privacy & Security**, scroll down, and click **Open Anyway** next to
+   the message about Filelight.
+3. Confirm with your password or Touch ID.
+
+On macOS 15 and later, Control-clicking the app and choosing Open no longer bypasses the
+warning; use the steps above. Alternatively, remove the quarantine flag after copying the app
+to `/Applications`:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Filelight.app
+```
+
+## Full Disk Access
+
+macOS protects some folders (Mail, Safari, other apps' containers, Time Machine settings) even
+from apps you run yourself. Without Full Disk Access those folders are skipped and Filelight
+lists them as "couldn't be read". To grant it, open **System Settings › Privacy & Security ›
+Full Disk Access**, turn on Filelight, and rescan. Filelight offers a shortcut to that pane.
+
+Builds made with `make build` are signed ad hoc, and macOS ties Full Disk Access to that
+signature, so you need to grant access again after each rebuild.
+
+## Using it
+
+- Click a folder segment to zoom into it; click the centre to go back up.
+- Click a file segment to open it. Right-click any segment for Show in Finder, Quick Look,
+  Copy Path, Move to Trash and more.
+- Hover over a segment for its size and item count.
+- Make the window bigger to see more detail; add or remove rings with ⌘+ and ⌘−.
+- Drop a folder on the window or the Dock icon, use **Services › View Disk Usage Statistics**
+  in Finder, or run `open -a Filelight ~/Some/Folder`.
+
+## How sizes are counted
+
+Filelight counts the space files take on disk (allocated size), like `du`, so sparse files count
+only what is stored. Hard links are counted once. iCloud files that are not downloaded count as
+zero and are never downloaded by a scan. APFS clones are counted in full for each copy, as Finder
+and `du` do. Scanning the startup disk does not count the Data volume twice through its
+firmlinks.
+
+## Project layout
+
+| Path | Contents |
+|---|---|
+| `App/` | The SwiftUI app |
+| `Packages/FilelightCore/` | Scanner, file tree, ring layout and colours; no UI, also builds on Linux |
+| `Tools/reference-layout/` | Upstream's layout code with Qt removed, used to generate the golden test files |
+| `project.yml` | XcodeGen spec for `Filelight.xcodeproj` |
+| `docs/spikes.md` | Platform checks that need real hardware |
+
+## Licence
+
+GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL, like upstream; see `LICENSES/`.
+Original Filelight by Max Howell, Martin Sandsmark, Harald Sitter and contributors.

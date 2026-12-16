@@ -1,0 +1,99 @@
+# SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+# SPDX-FileCopyrightText: 2026 Filelight for macOS contributors
+#
+# XcodeGen spec. Run `make project` (or `xcodegen generate`) to create Filelight.xcodeproj,
+# which is not checked in.
+
+name: Filelight
+options:
+  bundleIdPrefix: io.github.clover0442
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+  groupSortPosition: top
+
+settings:
+  base:
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    ARCHS: "arm64 x86_64"
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    SWIFT_UPCOMING_FEATURE_EXISTENTIAL_ANY: YES
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    DEVELOPMENT_TEAM: ""
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+    DEAD_CODE_STRIPPING: YES
+    CLANG_ENABLE_OBJC_ARC: YES
+  configs:
+    Debug:
+      ONLY_ACTIVE_ARCH: YES
+    Release:
+      ONLY_ACTIVE_ARCH: NO
+      SWIFT_COMPILATION_MODE: wholemodule
+
+packages:
+  FilelightCore:
+    path: Packages/FilelightCore
+
+targets:
+  Filelight:
+    type: application
+    platform: macOS
+    sources:
+      - path: App
+        excludes:
+          - "Resources/Info.plist"
+    dependencies:
+      - package: FilelightCore
+    settings:
+      base:
+        PRODUCT_NAME: Filelight
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.clover0442.filelight
+        INFOPLIST_FILE: App/Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_APP_SANDBOX: NO
+        COMBINE_HIDPI_IMAGES: YES
+      configs:
+        # Hardened Runtime only for release builds: hosted unit tests inject a bundle
+        # that ad-hoc signing cannot get past library validation.
+        Release:
+          ENABLE_HARDENED_RUNTIME: YES
+    scheme:
+      testTargets:
+        - FilelightTests
+        - FilelightUITests
+      gatherCoverageData: false
+
+  FilelightTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: AppTests
+    dependencies:
+      - target: Filelight
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.clover0442.filelight.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Filelight.app/Contents/MacOS/Filelight"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+
+  FilelightUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources:
+      - path: AppUITests
+    dependencies:
+      - target: Filelight
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.clover0442.filelight.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Filelight

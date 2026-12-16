@@ -1,0 +1,70 @@
+# Platform spikes
+
+Checks that need real Macs. Each has a procedure, what result decides what, and a place for the
+outcome. CI covers what it can (marked); the rest needs the Apple silicon and Intel machines.
+
+## (a) Listing throughput: `getattrlistbulk` versus `readdir` + `fstatat`
+
+*Decides:* whether the bulk lister stays the default.
+
+1. `make build`, then in Terminal:
+   ```bash
+   swift run --package-path Packages/FilelightCore -c release filelight-bench ~ --lister bulk
+   ```
+   ```bash
+   swift run --package-path Packages/FilelightCore -c release filelight-bench ~ --lister posix
+   ```
+2. Run each three times after a warm-up run; compare wall time and the totals, which must match.
+3. Compare with `/usr/bin/time du -sk ~` (the plan's exit criterion: no slower than `du`).
+
+*Outcome:* not run yet. (The benchmark executable is still to be added.)
+
+## (b) APFS clones and `ATTR_CMNEXT_PRIVATESIZE`
+
+*Decides:* whether clones can be counted once.
+
+1. Create a 1 GB file and clone it: `mkfile 1g a && cp -c a b`.
+2. Request `ATTR_CMNEXT_PRIVATESIZE` with `getattrlist` on both files, then with
+   `getattrlistbulk` on the folder; record whether the bulk call accepts it.
+3. Expected if usable: private size near 0 for both while the clone is unmodified.
+
+*Outcome:* not run yet. Until then clones count in full, as in Finder and `du`.
+
+## (c) Dataless files are never downloaded
+
+*Decides:* that the per-thread `IOPOL_MATERIALIZE_DATALESS_FILES_OFF` policy is enough.
+
+1. In iCloud Drive, choose **Remove Download** on a large folder.
+2. Scan iCloud Drive (`~/Library/Mobile Documents`), watching **Activity Monitor › Network** and
+   the cloud icons in Finder.
+3. Expected: no downloads; the folder's files show as not downloaded and count zero.
+
+*Outcome:* not run yet.
+
+## (d) Full Disk Access across updates with a self-signed certificate
+
+*Decides:* whether release builds signed with one self-signed certificate keep Full Disk Access
+after an update. Ad-hoc signatures do not (TCC records the code hash).
+
+1. Create a code-signing certificate in **Keychain Access › Certificate Assistant › Create a
+   Certificate** (type: Code Signing).
+2. Build twice with a change between builds, signing each with
+   `codesign --force --deep --options runtime --sign "<certificate name>" Filelight.app`.
+3. Grant Full Disk Access to build 1, replace it with build 2 in `/Applications`, and scan
+   `~/Library/Mail`.
+4. Check `codesign -d -r- Filelight.app` for the designated requirement both times.
+
+*Outcome:* not run yet. If access is lost, release notes must include a re-grant step.
+
+## (e) Platform facts
+
+From secondary sources dated after the plan's research cut-off; confirm against Apple's
+documentation and the runner images.
+
+| Fact | How to confirm | Outcome |
+|---|---|---|
+| Intel Macs stop at macOS 26; macOS 27 is Apple silicon only | Apple's macOS 27 compatibility page | |
+| Xcode 27 needs Apple silicon and macOS 26.6+, still builds x86_64 for targets below 27 | Xcode 27 release notes | |
+| Liquid Glass SwiftUI API unchanged in macOS 27 | SDK diff of `glassEffect`, `GlassEffectContainer` | |
+| `macos-26`, `macos-26-intel`, `macos-15-intel` runners exist | CI (automatic) | |
+| Xcode version on each runner | CI notice "Environment" (automatic) | |

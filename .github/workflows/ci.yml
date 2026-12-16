@@ -1,0 +1,100 @@
+# SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+# SPDX-FileCopyrightText: 2026 Filelight for macOS contributors
+
+name: CI
+
+on:
+  push:
+    branches: [master, "claude/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core-linux:
+    name: Core tests (Linux, Swift 6.2)
+    runs-on: ubuntu-24.04
+    container: swift:6.2-noble
+    steps:
+      - uses: actions/checkout@v5
+      - name: Core tests
+        shell: bash
+        run: |
+          set -o pipefail
+          swift test --package-path Packages/FilelightCore 2>&1 | python3 Tools/ci/annotate.py "Linux core tests"
+
+  macos:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS 26 (Apple silicon)
+            runner: macos-26
+            app: true
+          - name: macOS 26 (Intel)
+            runner: macos-26-intel
+            app: true
+          - name: macOS 15 (Intel)
+            runner: macos-15-intel
+            app: false
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Select the newest release Xcode
+        shell: bash
+        run: |
+          ls -d /Applications/Xcode*.app || true
+          xcode=$(ls -d /Applications/Xcode_*.app | grep -vi -e beta -e release_candidate -e _rc | sort -V | tail -1)
+          sudo xcode-select -s "$xcode"
+          echo "::notice title=Environment ${{ matrix.runner }}::$(sw_vers -productVersion) $(uname -m), $(xcodebuild -version | tr '\n' ' '), $(swift --version 2>&1 | head -1)"
+
+      - name: Core tests (SwiftPM)
+        shell: bash
+        run: |
+          set -o pipefail
+          swift test --package-path Packages/FilelightCore 2>&1 | python3 Tools/ci/annotate.py "Core tests ${{ matrix.runner }}"
+
+      - name: Generate the Xcode project
+        if: matrix.app
+        run: |
+          brew install xcodegen
+          xcodegen generate --spec project.yml
+
+      - name: Build the Universal app
+        if: matrix.app
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild -project Filelight.xcodeproj -scheme Filelight -configuration Release \
+            -destination 'generic/platform=macOS' -derivedDataPath build/DerivedData build 2>&1 \
+            | python3 Tools/ci/annotate.py "Release build ${{ matrix.runner }}"
+          make check-archs
+
+      - name: App unit tests
+        if: matrix.app
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild -project Filelight.xcodeproj -scheme Filelight -configuration Debug \
+            -destination 'platform=macOS' -derivedDataPath build/DerivedData \
+            -only-testing:FilelightTests test 2>&1 \
+            | python3 Tools/ci/annotate.py "App tests ${{ matrix.runner }}"
+
+      - name: UI tests
+        if: matrix.app
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild -project Filelight.xcodeproj -scheme Filelight -configuration Debug \
+            -destination 'platform=macOS' -derivedDataPath build/DerivedData \
+            -only-testing:FilelightUITests test 2>&1 \
+            | python3 Tools/ci/annotate.py "UI tests ${{ matrix.runner }}"
