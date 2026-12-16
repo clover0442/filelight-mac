@@ -124,8 +124,8 @@ jobs:
         if: steps.xcode.outputs.app == 'true' && steps.icons.outputs.ok == 'true'
         shell: bash
         env:
-          # Passed to the test runner as SCREENSHOT_DIR; ScreenshotTests saves PNGs there.
-          TEST_RUNNER_SCREENSHOT_DIR: ${{ github.workspace }}/build/screenshots
+          # Passed to the test runner as SCREENSHOTS; turns on ScreenshotTests.
+          TEST_RUNNER_SCREENSHOTS: "1"
         run: |
           set -o pipefail
           # Samples the app while the tests drive it, in case its main thread hangs.
@@ -134,14 +134,23 @@ jobs:
           status=0
           xcodebuild -project Filelight.xcodeproj -scheme Filelight -configuration Debug \
             -destination 'platform=macOS' -derivedDataPath build/DerivedData \
+            -resultBundlePath build/UITests.xcresult \
             -only-testing:FilelightUITests test 2>&1 \
             | python3 Tools/ci/annotate.py "UI tests ${{ matrix.runner }}" || status=$?
           kill "$sampler" 2> /dev/null || true
           exit "$status"
 
+      - name: Export screenshots
+        if: always() && steps.icons.outputs.ok == 'true'
+        shell: bash
+        run: |
+          if [ -d build/UITests.xcresult ]; then
+            xcrun xcresulttool export attachments --path build/UITests.xcresult --output-path build/screenshots || true
+          fi
+
       - name: Upload screenshots
         if: always() && steps.icons.outputs.ok == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: screenshots-${{ matrix.runner }}
           path: build/screenshots

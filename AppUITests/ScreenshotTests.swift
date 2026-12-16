@@ -3,20 +3,18 @@
 
 import XCTest
 
-/// Saves screenshots of the main states, in light and dark appearance, for reviewing the design
-/// on each macOS version CI runs. Only runs when `SCREENSHOT_DIR` is set (CI passes it as
-/// `TEST_RUNNER_SCREENSHOT_DIR`); it checks nothing beyond the map appearing, so a missed hover
-/// target costs a screenshot, not the build.
+/// Takes screenshots of the main states, in light and dark appearance, for reviewing the design
+/// on each macOS version CI runs. They are kept as test attachments (the sandboxed test runner
+/// can't write elsewhere); CI exports them from the result bundle. Only runs when `SCREENSHOTS`
+/// is 1 (CI passes `TEST_RUNNER_SCREENSHOTS`). It checks nothing beyond the map appearing, so a
+/// missed hover target costs a screenshot, not the build.
 final class ScreenshotTests: XCTestCase {
     private var fixture: URL!
-    private var directory: URL!
 
     override func setUpWithError() throws {
-        guard let path = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"], !path.isEmpty else {
-            throw XCTSkip("Set SCREENSHOT_DIR to save screenshots")
+        guard ProcessInfo.processInfo.environment["SCREENSHOTS"] == "1" else {
+            throw XCTSkip("Set SCREENSHOTS=1 to take screenshots")
         }
-        directory = URL(fileURLWithPath: path, isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let base = URL(fileURLWithPath: NSTemporaryDirectory()).resolvingSymlinksInPath()
         fixture = base.appendingPathComponent("Example Folder", isDirectory: true)
         try? FileManager.default.removeItem(at: fixture)
@@ -59,7 +57,6 @@ final class ScreenshotTests: XCTestCase {
 
     @MainActor
     private func save(_ screenshot: XCUIScreenshot, _ name: String) {
-        try? screenshot.pngRepresentation.write(to: directory.appendingPathComponent("\(name).png"))
         let attachment = XCTAttachment(screenshot: screenshot)
         attachment.name = name
         attachment.lifetime = .keepAlways

@@ -73,7 +73,7 @@ documentation and the runner images.
 | Xcode 27 needs Apple silicon and macOS 26.6+, still builds x86_64 for targets below 27 | Xcode 27 release notes | |
 | Liquid Glass SwiftUI API unchanged in macOS 27 | SDK diff of `glassEffect`, `GlassEffectContainer` | |
 | `macos-26`, `macos-26-intel`, `macos-15-intel` runners exist | CI (automatic) | Confirmed December 2026. The arm64 jobs often wait, and GitHub sometimes drops them after 15 minutes ("not acquired by Runner"), which shows as cancelled |
-| Xcode version on each runner | CI notice "Environment" (automatic) | `macos-26` and `macos-26-intel`: macOS 26.7.3, Xcode 26.6 (17F113), Swift 6.3.3 |
+| Xcode version on each runner | CI notice "Environment" (automatic) | `macos-26` and `macos-26-intel`: macOS 26.7.3, Xcode 26.6 (17F113), Swift 6.3.3. `macos-15-intel`: macOS 15.8.3, Xcode 26.3 (17C529), Swift 6.2.4, so the app also builds and runs there |
 
 ## CI notes
 
@@ -86,5 +86,12 @@ documentation and the runner images.
   `macos-26` (Apple silicon), so this is a runner image defect, not the app. CI now probes
   IconServices first (`Tools/ci/check_icon_services.sh`) and skips the UI tests, with a warning,
   where it does not answer. Release build and unit tests still run there.
+- **SwiftUI Canvas aborted on `macos-15-intel`.** The empty state rendered, but the app
+  crashed as soon as the map appeared: SwiftUI's Canvas draws through RenderBox, RenderBox
+  loads a precompiled Metal shader archive, and Metal hit an assertion
+  (`MTLLoader sliceIDForDevice`) on the runner's virtual GPU. Real Intel GPUs are probably
+  unaffected, but macOS VMs could be, so the map is now drawn with Core Graphics in an
+  `NSView` (no GPU needed). Avoid other RenderBox users (Canvas, `drawingGroup`, shaders) in
+  views every user sees.
 - **Hosted unit tests run the whole app.** `FilelightTests` uses the app as its test host, so a
   window and the sidebar exist while the model tests run.
