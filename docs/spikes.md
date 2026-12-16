@@ -42,7 +42,27 @@ clang -Wall -O1 -o /tmp/clone_private_size Tools/spikes/clone_private_size.c && 
 Expected if usable: private size near 0 for both files right after cloning, and near 8 MiB for
 both after the rewrite.
 
-*Outcome:* not run yet. Until then clones count in full, as in Finder and `du`.
+*Outcome (CI, December 2026; identical on `macos-26-intel` and `macos-15-intel`, APFS):*
+
+| Step | a: private | b: private | Clone IDs | Clone count |
+|---|---|---|---|---|
+| 64 MiB file a | 64 MiB | | | 1 |
+| b cloned from a | 0 | 0 | same | 2 each |
+| b's first 8 MiB rewritten | 8 MiB | 8 MiB | different | 1 each |
+
+`getattrlist` and `getattrlistbulk` agree, so the bulk lister can read these attributes in the
+same call it already makes. What that allows:
+
+- **Pure clones can be counted once**, like hard links: files with a clone count above 1 and
+  the same clone ID on the same device share all their blocks.
+- **Partly rewritten clones cannot.** Once a clone diverges, both files get their own clone ID
+  and a count of 1, and the blocks they still share (56 MiB here) belong to neither file's
+  private size. Counting allocated size over-counts them (as Finder and `du` do); counting
+  private size would drop them entirely.
+- **Private size is still useful on its own:** it is the space that deleting the file frees,
+  which is worth showing in the inspector next to its size.
+
+Clones still count in full until the counting rule is decided.
 
 ## (c) Dataless files are never downloaded
 
