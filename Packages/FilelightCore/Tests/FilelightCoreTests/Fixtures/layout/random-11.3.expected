@@ -1,0 +1,24 @@
+visible 4 breadth 60
+0 0 4862 D 212285491097 0 Photos Library.photoslibrary 211,255,255 211,255,64
+0 4862 362 F 15829951081 0 file397.dylib 211,17,250 211,17,63
+0 5224 344 F 15057509567 0 file809.txt 211,17,252 211,17,63
+0 5568 179 F 7854188000 0 file252.txt 211,17,254 211,17,64
+0 5747 13 G 426907918 0 [] 57 211,254,90 211,17,255
+1 0 4597 D 200692027562 0 Photos Library.photoslibrary/Library 211,255,255 211,255,64
+1 4597 146 F 6396507909 0 Photos Library.photoslibrary/file464.mov 211,17,248 211,17,62
+1 4743 117 F 5143181669 0 Photos Library.photoslibrary/file486 211,17,249 211,17,63
+2 0 4214 D 183985199677 0 Photos Library.photoslibrary/Library/Downloads 211,255,255 211,255,64
+2 4214 342 F 14968375529 0 Photos Library.photoslibrary/Library/file311.mov 211,17,245 211,17,62
+2 4556 39 F 1703935861 0 Photos Library.photoslibrary/Library/file88.mov 211,17,248 211,17,62
+3 0 3909 D 170666176343 0 Photos Library.photoslibrary/Library/Downloads/src 211,255,255 211,255,64
+3 3909 302 D 13225551190 0 Photos Library.photoslibrary/Library/Downloads/c 211,97,243 211,215,61
+3 4211 3 G 93472144 0 [Photos Library.photoslibrary/Library/Downloads] 7 211,222,90 211,17,245
+4 0 1342 D 58610980565 1 Photos Library.photoslibrary/Library/Downloads/src/Library 211,255,255 211,255,64
+4 1342 1113 D 48599163671 1 Photos Library.photoslibrary/Library/Downloads/src/Documents 211,142,247 211,226,62
+4 2455 714 D 31170856553 1 Photos Library.photoslibrary/Library/Downloads/src/a 211,80,239 211,201,60
+4 3169 635 D 27732633767 1 Photos Library.photoslibrary/Library/Downloads/src/Con 자백 212,80,238 212,198,60
+4 3804 104 D 4552243974 1 Photos Library.photoslibrary/Library/Downloads/src/src 211,87,243 211,213,61
+4 3909 197 F 8616880994 0 Photos Library.photoslibrary/Library/Downloads/c/file286.mov 211,17,243 211,17,61
+4 4106 90 F 3961003334 0 Photos Library.photoslibrary/Library/Downloads/c/file393 211,17,245 211,17,62
+4 4196 12 F 532537416 0 Photos Library.photoslibrary/Library/Downloads/c/file634 211,17,245 211,17,62
+4 4208 3 G 115129446 0 [Photos Library.photoslibrary/Library/Downloads/c] 20 211,222,90 211,17,245

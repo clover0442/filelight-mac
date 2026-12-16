@@ -1,0 +1,14 @@
+visible 6 breadth 35
+0 0 5760 D 2096640 0 level0 180,0,191 0,0,0
+1 0 2880 F 1048576 0 level0/f0 180,0,191 0,0,0
+1 2880 2879 D 1048064 0 level0/level1 180,0,191 0,0,0
+2 2880 1440 F 524288 0 level0/level1/f1 180,0,191 0,0,0
+2 4320 1438 D 523776 0 level0/level1/level2 180,0,191 0,0,0
+3 4320 720 F 262144 0 level0/level1/level2/f2 180,0,191 0,0,0
+3 5040 718 D 261632 0 level0/level1/level2/level3 180,0,191 0,0,0
+4 5040 360 F 131072 0 level0/level1/level2/level3/f3 180,0,191 0,0,0
+4 5400 358 D 130560 0 level0/level1/level2/level3/level4 180,0,191 0,0,0
+5 5400 180 F 65536 0 level0/level1/level2/level3/level4/f4 180,0,191 0,0,0
+5 5580 178 D 65024 0 level0/level1/level2/level3/level4/level5 180,0,191 0,0,0
+6 5580 90 F 32768 0 level0/level1/level2/level3/level4/level5/f5 180,0,191 0,0,0
+6 5670 88 D 32256 1 level0/level1/level2/level3/level4/level5/level6 180,0,191 0,0,0

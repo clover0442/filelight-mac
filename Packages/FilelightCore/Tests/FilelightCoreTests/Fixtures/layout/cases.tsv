@@ -1,0 +1,102 @@
+deep-chain	0	4 240 40 0 rainbow 75
+deep-chain	1	2 240 40 1 rainbow 30
+deep-chain	2	6 600 40 0 high 75
+deep-chain	3	4 900 40 1 accent 75 236 236 236 0 122 255
+deep-chain	4	0 240 40 0 rainbow 100
+deep-chain	5	8 1400 40 1 rainbow 0
+empty-child	0	4 240 40 0 rainbow 75
+empty-child	1	2 240 40 1 rainbow 30
+empty-child	2	6 600 40 0 high 75
+empty-child	3	4 900 40 1 accent 75 236 236 236 0 122 255
+empty-child	4	0 240 40 0 rainbow 100
+empty-child	5	8 1400 40 1 rainbow 0
+empty-root	0	4 240 40 0 rainbow 75
+empty-root	1	2 240 40 1 rainbow 30
+empty-root	2	6 600 40 0 high 75
+empty-root	3	4 900 40 1 accent 75 236 236 236 0 122 255
+empty-root	4	0 240 40 0 rainbow 100
+empty-root	5	8 1400 40 1 rainbow 0
+grouped-files	0	4 240 40 0 rainbow 75
+grouped-files	1	2 240 40 1 rainbow 30
+grouped-files	2	6 600 40 0 high 75
+grouped-files	3	4 900 40 1 accent 75 236 236 236 0 122 255
+grouped-files	4	0 240 40 0 rainbow 100
+grouped-files	5	8 1400 40 1 rainbow 0
+long-tail	0	4 240 40 0 rainbow 75
+long-tail	1	2 240 40 1 rainbow 30
+long-tail	2	6 600 40 0 high 75
+long-tail	3	4 900 40 1 accent 75 236 236 236 0 122 255
+long-tail	4	0 240 40 0 rainbow 100
+long-tail	5	8 1400 40 1 rainbow 0
+random-00	0	4 240 40 0 rainbow 75
+random-00	1	2 240 40 1 rainbow 30
+random-00	2	6 600 40 0 high 75
+random-00	3	4 900 40 1 accent 75 236 236 236 0 122 255
+random-00	4	0 240 40 0 rainbow 100
+random-00	5	8 1400 40 1 rainbow 0
+random-01	0	4 240 40 0 rainbow 75
+random-01	1	2 240 40 1 rainbow 30
+random-01	2	6 600 40 0 high 75
+random-01	3	4 900 40 1 accent 75 236 236 236 0 122 255
+random-01	4	0 240 40 0 rainbow 100
+random-01	5	8 1400 40 1 rainbow 0
+random-02	0	4 240 40 0 rainbow 75
+random-02	1	2 240 40 1 rainbow 30
+random-02	2	6 600 40 0 high 75
+random-02	3	4 900 40 1 accent 75 236 236 236 0 122 255
+random-02	4	0 240 40 0 rainbow 100
+random-02	5	8 1400 40 1 rainbow 0
+random-03	0	4 240 40 0 rainbow 75
+random-03	1	2 240 40 1 rainbow 30
+random-03	2	6 600 40 0 high 75
+random-03	3	4 900 40 1 accent 75 236 236 236 0 122 255
+random-03	4	0 240 40 0 rainbow 100
+random-03	5	8 1400 40 1 rainbow 0
+random-04	0	4 240 40 0 rainbow 75
+random-04	1	2 240 40 1 rainbow 30
+random-04	2	6 600 40 0 high 75
+random-04	3	4 900 40 1 accent 75 236 236 236 0 122 255
+random-04	4	0 240 40 0 rainbow 100
+random-04	5	8 1400 40 1 rainbow 0
+random-05	0	4 240 40 0 rainbow 75
+random-05	1	2 240 40 1 rainbow 30
+random-05	2	6 600 40 0 high 75
+random-05	3	4 900 40 1 accent 75 236 236 236 0 122 255
+random-05	4	0 240 40 0 rainbow 100
+random-05	5	8 1400 40 1 rainbow 0
+random-06	0	4 240 40 0 rainbow 75
+random-06	1	2 240 40 1 rainbow 30
+random-06	2	6 600 40 0 high 75
+random-06	3	4 900 40 1 accent 75 236 236 236 0 122 255
+random-06	4	0 240 40 0 rainbow 100
+random-06	5	8 1400 40 1 rainbow 0
+random-07	0	4 240 40 0 rainbow 75
+random-07	1	2 240 40 1 rainbow 30
+random-07	2	6 600 40 0 high 75
+random-07	3	4 900 40 1 accent 75 236 236 236 0 122 255
+random-07	4	0 240 40 0 rainbow 100
+random-07	5	8 1400 40 1 rainbow 0
+random-08	0	4 240 40 0 rainbow 75
+random-08	1	2 240 40 1 rainbow 30
+random-08	2	6 600 40 0 high 75
+random-08	3	4 900 40 1 accent 75 236 236 236 0 122 255
+random-08	4	0 240 40 0 rainbow 100
+random-08	5	8 1400 40 1 rainbow 0
+random-09	0	4 240 40 0 rainbow 75
+random-09	1	2 240 40 1 rainbow 30
+random-09	2	6 600 40 0 high 75
+random-09	3	4 900 40 1 accent 75 236 236 236 0 122 255
+random-09	4	0 240 40 0 rainbow 100
+random-09	5	8 1400 40 1 rainbow 0
+random-10	0	4 240 40 0 rainbow 75
+random-10	1	2 240 40 1 rainbow 30
+random-10	2	6 600 40 0 high 75
+random-10	3	4 900 40 1 accent 75 236 236 236 0 122 255
+random-10	4	0 240 40 0 rainbow 100
+random-10	5	8 1400 40 1 rainbow 0
+random-11	0	4 240 40 0 rainbow 75
+random-11	1	2 240 40 1 rainbow 30
+random-11	2	6 600 40 0 high 75
+random-11	3	4 900 40 1 accent 75 236 236 236 0 122 255
+random-11	4	0 240 40 0 rainbow 100
+random-11	5	8 1400 40 1 rainbow 0

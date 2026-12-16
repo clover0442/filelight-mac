@@ -1,0 +1,10 @@
+visible 2 breadth 25
+0 0 5609 D 7978020797 0 Photos Library.photoslibrary 2 0,160,255 0,188,179
+0 5609 151 G 213926693 0 [] 21 350,188,179 350,17,255
+1 0 3132 D 4454688399 0 Photos Library.photoslibrary 2/data 0,160,245 0,188,172
+1 3132 2474 D 3518700513 0 Photos Library.photoslibrary 2/src 195,160,245 195,188,172
+2 0 3044 D 4329537027 1 Photos Library.photoslibrary 2/data/Photos Library.photoslibrary 0,160,236 0,188,166
+2 3044 66 D 94400573 1 Photos Library.photoslibrary 2/data/build 190,160,236 190,188,166
+2 3110 22 G 30750799 0 [Photos Library.photoslibrary 2/data] 6 194,188,166 194,17,236
+2 3132 2348 D 3340635201 1 Photos Library.photoslibrary 2/src/node_modules 195,160,236 195,188,166
+2 5480 119 F 170507305 0 Photos Library.photoslibrary 2/src/file885.txt 342,17,236 342,17,166

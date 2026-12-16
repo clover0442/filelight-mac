@@ -1,0 +1,41 @@
+visible 6 breadth 35
+0 0 5759 D 379890649485 0 Con 자백 180,0,191 0,0,0
+1 0 5759 D 379890649485 0 Con 자백/c 180,0,191 0,0,0
+2 0 5757 D 379788394013 0 Con 자백/c/Library 180,0,191 0,0,0
+3 0 5757 D 379788337393 0 Con 자백/c/Library/src 180,0,191 0,0,0
+4 0 4751 D 313437420531 0 Con 자백/c/Library/src/très long nom 180,0,191 0,0,0
+4 4751 479 D 31649429886 0 Con 자백/c/Library/src/Musik 180,0,191 0,0,0
+4 5230 475 D 31338759174 0 Con 자백/c/Library/src/src 180,0,191 0,0,0
+4 5705 38 F 2518599963 0 Con 자백/c/Library/src/file297.mov 180,0,191 0,0,0
+5 0 1659 D 109434124689 0 Con 자백/c/Library/src/très long nom/Caches 180,0,191 0,0,0
+5 1659 1271 D 83849945040 0 Con 자백/c/Library/src/très long nom/c 180,0,191 0,0,0
+5 2930 344 D 22750130799 0 Con 자백/c/Library/src/très long nom/Downloads 180,0,191 0,0,0
+5 3274 294 F 19402768832 0 Con 자백/c/Library/src/très long nom/file304.txt 180,0,191 0,0,0
+5 3568 285 F 18819583563 0 Con 자백/c/Library/src/très long nom/file357 180,0,191 0,0,0
+5 3853 269 D 17807106912 0 Con 자백/c/Library/src/très long nom/logs 180,0,191 0,0,0
+5 4122 256 F 16938962693 0 Con 자백/c/Library/src/très long nom/file446.txt 180,0,191 0,0,0
+5 4378 127 F 8378487787 0 Con 자백/c/Library/src/très long nom/file747.mov 180,0,191 0,0,0
+5 4505 94 F 6245900116 0 Con 자백/c/Library/src/très long nom/file64 180,0,191 0,0,0
+5 4599 75 F 4951919222 0 Con 자백/c/Library/src/très long nom/file608 180,0,191 0,0,0
+5 4674 35 F 2350131603 0 Con 자백/c/Library/src/très long nom/file758.mov 180,0,191 0,0,0
+5 4751 264 D 17445597164 0 Con 자백/c/Library/src/Musik/src 180,0,191 0,0,0
+5 5015 214 D 14123934844 0 Con 자백/c/Library/src/Musik/Con 자백 180,0,191 0,0,0
+5 5230 382 F 25212000544 0 Con 자백/c/Library/src/src/file813.txt 180,0,191 0,0,0
+5 5612 39 F 2617880952 0 Con 자백/c/Library/src/src/file593.txt 180,0,191 0,0,0
+5 5651 25 F 1666716521 0 Con 자백/c/Library/src/src/file508.txt 180,0,191 0,0,0
+5 5676 24 D 1631427880 0 Con 자백/c/Library/src/src/node_modules 180,0,191 0,0,0
+6 0 1017 D 67144056391 1 Con 자백/c/Library/src/très long nom/Caches/src 180,0,191 0,0,0
+6 1017 579 D 38198715618 1 Con 자백/c/Library/src/très long nom/Caches/c 180,0,191 0,0,0
+6 1596 60 D 3995353461 1 Con 자백/c/Library/src/très long nom/Caches/build 180,0,191 0,0,0
+6 1659 444 F 29296588852 0 Con 자백/c/Library/src/très long nom/c/file245.txt 180,0,191 0,0,0
+6 2103 442 D 29162475797 1 Con 자백/c/Library/src/très long nom/c/b 180,0,191 0,0,0
+6 2545 153 F 10146823653 0 Con 자백/c/Library/src/très long nom/c/file457 180,0,191 0,0,0
+6 2698 150 F 9921735499 0 Con 자백/c/Library/src/très long nom/c/file404 180,0,191 0,0,0
+6 2848 48 F 3219261835 0 Con 자백/c/Library/src/très long nom/c/file155 180,0,191 0,0,0
+6 2896 23 F 1520054092 0 Con 자백/c/Library/src/très long nom/c/file118.txt 180,0,191 0,0,0
+6 2930 343 D 22649931358 1 Con 자백/c/Library/src/très long nom/Downloads/b 2 180,0,191 0,0,0
+6 3853 269 D 17807106912 1 Con 자백/c/Library/src/très long nom/logs/Con 자백 180,0,191 0,0,0
+6 4751 264 D 17445593068 1 Con 자백/c/Library/src/Musik/src/Con 자백 180,0,191 0,0,0
+6 5015 116 F 7701680961 0 Con 자백/c/Library/src/Musik/Con 자백/file147.dylib 180,0,191 0,0,0
+6 5131 93 D 6155672916 1 Con 자백/c/Library/src/Musik/Con 자백/src 180,0,191 0,0,0
+6 5676 16 F 1088157107 0 Con 자백/c/Library/src/src/node_modules/file896.txt 180,0,191 0,0,0

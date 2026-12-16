@@ -1,0 +1,21 @@
+visible 3 breadth 60
+0 0 5609 D 7978020797 0 Photos Library.photoslibrary 2 0,160,255 0,160,255
+0 5609 49 F 70794447 0 file515.mov 350,17,255 350,17,255
+0 5658 102 G 143132246 0 [] 20 353,160,255 353,17,255
+1 0 3132 D 4454688399 0 Photos Library.photoslibrary 2/data 0,160,245 0,160,245
+1 3132 2474 D 3518700513 0 Photos Library.photoslibrary 2/src 195,160,245 195,160,245
+2 0 3044 D 4329537027 0 Photos Library.photoslibrary 2/data/Photos Library.photoslibrary 0,160,236 0,160,236
+2 3044 66 D 94400573 0 Photos Library.photoslibrary 2/data/build 190,160,236 190,160,236
+2 3110 21 F 30746440 0 Photos Library.photoslibrary 2/data/file991.mov 194,17,236 194,17,236
+2 3132 2348 D 3340635201 0 Photos Library.photoslibrary 2/src/node_modules 195,160,236 195,160,236
+2 5480 119 F 170507305 0 Photos Library.photoslibrary 2/src/file885.txt 342,17,236 342,17,236
+2 5599 7 G 7558007 0 [Photos Library.photoslibrary 2/src] 7 349,160,236 349,17,236
+3 0 2675 F 3805690627 0 Photos Library.photoslibrary 2/data/Photos Library.photoslibrary/file251.mov 0,17,227 0,17,227
+3 2675 340 F 484445831 0 Photos Library.photoslibrary 2/data/Photos Library.photoslibrary/file275 167,17,227 167,17,227
+3 3015 15 F 21913937 0 Photos Library.photoslibrary 2/data/Photos Library.photoslibrary/file942.txt 188,17,227 188,17,227
+3 3030 12 F 17464639 0 Photos Library.photoslibrary 2/data/Photos Library.photoslibrary/file832.mov 189,17,227 189,17,227
+3 3044 37 F 53278713 0 Photos Library.photoslibrary 2/data/build/file949.dylib 190,17,227 190,17,227
+3 3081 11 F 17055055 0 Photos Library.photoslibrary 2/data/build/file6 192,17,227 192,17,227
+3 3092 11 F 16683783 0 Photos Library.photoslibrary 2/data/build/file309 193,17,227 193,17,227
+3 3103 7 G 7383022 0 [Photos Library.photoslibrary 2/data/build] 5 193,160,227 193,17,227
+3 3132 2348 F 3340635201 0 Photos Library.photoslibrary 2/src/node_modules/file160 195,17,227 195,17,227

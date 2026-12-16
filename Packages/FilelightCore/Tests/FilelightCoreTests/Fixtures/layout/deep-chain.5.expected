@@ -1,0 +1,18 @@
+visible 8 breadth 60
+0 0 5760 D 2096640 0 level0 0,160,255 0,160,255
+1 0 2880 F 1048576 0 level0/f0 0,17,245 0,17,245
+1 2880 2879 D 1048064 0 level0/level1 180,160,245 180,160,245
+2 2880 1440 F 524288 0 level0/level1/f1 180,17,236 180,17,236
+2 4320 1438 D 523776 0 level0/level1/level2 270,160,236 270,160,236
+3 4320 720 F 262144 0 level0/level1/level2/f2 270,17,227 270,17,227
+3 5040 718 D 261632 0 level0/level1/level2/level3 315,160,227 315,160,227
+4 5040 360 F 131072 0 level0/level1/level2/level3/f3 315,17,219 315,17,219
+4 5400 358 D 130560 0 level0/level1/level2/level3/level4 337,160,219 337,160,219
+5 5400 180 F 65536 0 level0/level1/level2/level3/level4/f4 337,17,212 337,17,212
+5 5580 178 D 65024 0 level0/level1/level2/level3/level4/level5 348,160,212 348,160,212
+6 5580 90 F 32768 0 level0/level1/level2/level3/level4/level5/f5 348,17,205 348,17,205
+6 5670 88 D 32256 0 level0/level1/level2/level3/level4/level5/level6 354,160,205 354,160,205
+7 5670 45 F 16384 0 level0/level1/level2/level3/level4/level5/level6/f6 354,17,199 354,17,199
+7 5715 43 D 15872 0 level0/level1/level2/level3/level4/level5/level6/level7 357,160,199 357,160,199
+8 5715 22 F 8192 0 level0/level1/level2/level3/level4/level5/level6/level7/f7 357,17,193 357,17,193
+8 5737 21 D 7680 1 level0/level1/level2/level3/level4/level5/level6/level7/level8 358,160,193 358,160,193

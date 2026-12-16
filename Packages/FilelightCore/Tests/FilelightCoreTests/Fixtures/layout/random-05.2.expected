@@ -1,0 +1,56 @@
+visible 5 breadth 40
+0 0 5593 D 278321191002 0 src 180,0,191 0,0,0
+0 5593 164 F 8209441814 0 file816.txt 180,0,191 0,0,0
+1 0 3136 D 156095063191 0 src/data 180,0,191 0,0,0
+1 3136 2440 D 121421410804 0 src/data 2 180,0,191 0,0,0
+2 0 1896 D 94360491013 0 src/data/a 180,0,191 0,0,0
+2 1896 629 F 31321041481 0 src/data/file50.txt 180,0,191 0,0,0
+2 2525 494 F 24620178224 0 src/data/file542.mov 180,0,191 0,0,0
+2 3019 49 F 2439086313 0 src/data/file269.txt 180,0,191 0,0,0
+2 3068 44 F 2212391150 0 src/data/file554.txt 180,0,191 0,0,0
+2 3136 2440 D 121421273584 0 src/data 2/c 180,0,191 0,0,0
+3 0 864 D 43028175290 0 src/data/a/a 180,0,191 0,0,0
+3 864 389 D 19384779515 0 src/data/a/Movies 180,0,191 0,0,0
+3 1253 377 D 18776292076 0 src/data/a/build 180,0,191 0,0,0
+3 1630 124 F 6185005043 0 src/data/a/file822.dylib 180,0,191 0,0,0
+3 1754 117 F 5844953360 0 src/data/a/file188.dylib 180,0,191 0,0,0
+3 3136 1615 D 80396375631 0 src/data 2/c/src 180,0,191 0,0,0
+3 4751 821 D 40892203646 0 src/data 2/c/node_modules 180,0,191 0,0,0
+4 0 735 D 36578531266 0 src/data/a/a/logs 180,0,191 0,0,0
+4 735 129 D 6449625275 0 src/data/a/a/src 180,0,191 0,0,0
+4 864 274 D 13671775589 0 src/data/a/Movies/Musik 180,0,191 0,0,0
+4 1138 110 F 5509302115 0 src/data/a/Movies/file546 180,0,191 0,0,0
+4 1253 377 D 18776287980 0 src/data/a/build/Musik 180,0,191 0,0,0
+4 3136 984 D 49010184032 0 src/data 2/c/src/node_modules 180,0,191 0,0,0
+4 4120 323 F 16113062136 0 src/data 2/c/src/file272.txt 180,0,191 0,0,0
+4 4443 201 F 10002252672 0 src/data 2/c/src/file929.dylib 180,0,191 0,0,0
+4 4644 60 F 2998561473 0 src/data 2/c/src/file207.dylib 180,0,191 0,0,0
+4 4704 14 F 704542418 0 src/data 2/c/src/file127.txt 180,0,191 0,0,0
+4 4751 552 D 27486853013 0 src/data 2/c/node_modules/b 180,0,191 0,0,0
+4 5303 269 D 13405230010 0 src/data 2/c/node_modules/Photos Library.photoslibrary 180,0,191 0,0,0
+5 0 510 F 25424100141 0 src/data/a/a/logs/file3.dylib 180,0,191 0,0,0
+5 510 68 F 3418412973 0 src/data/a/a/logs/file111 180,0,191 0,0,0
+5 578 63 F 3142521377 0 src/data/a/a/logs/file242.txt 180,0,191 0,0,0
+5 641 46 F 2338385256 0 src/data/a/a/logs/file891.mov 180,0,191 0,0,0
+5 687 18 F 902056392 0 src/data/a/a/logs/file510.txt 180,0,191 0,0,0
+5 705 17 F 883788539 0 src/data/a/a/logs/file774.mov 180,0,191 0,0,0
+5 735 100 F 5005762939 0 src/data/a/a/src/file414 180,0,191 0,0,0
+5 835 16 F 843589797 0 src/data/a/a/src/file730.dylib 180,0,191 0,0,0
+5 864 144 F 7195737613 0 src/data/a/Movies/Musik/file477 180,0,191 0,0,0
+5 1008 128 F 6416978417 0 src/data/a/Movies/Musik/file906.dylib 180,0,191 0,0,0
+5 1253 337 F 16818761474 0 src/data/a/build/Musik/file891.txt 180,0,191 0,0,0
+5 1590 39 F 1957349010 0 src/data/a/build/Musik/file851.txt 180,0,191 0,0,0
+5 3136 489 F 24334503667 0 src/data 2/c/src/node_modules/file145 180,0,191 0,0,0
+5 3625 405 F 20169246142 0 src/data 2/c/src/node_modules/file46.dylib 180,0,191 0,0,0
+5 4030 71 F 3580687030 0 src/data 2/c/src/node_modules/file492 180,0,191 0,0,0
+5 4101 15 F 768782211 0 src/data 2/c/src/node_modules/file364.txt 180,0,191 0,0,0
+5 4751 204 F 10169012525 0 src/data 2/c/node_modules/b/file66.dylib 180,0,191 0,0,0
+5 4955 177 F 8842579765 0 src/data 2/c/node_modules/b/file346 180,0,191 0,0,0
+5 5132 118 F 5881561486 0 src/data 2/c/node_modules/b/file721.mov 180,0,191 0,0,0
+5 5250 15 F 768580903 0 src/data 2/c/node_modules/b/file300.txt 180,0,191 0,0,0
+5 5265 13 F 668759871 0 src/data 2/c/node_modules/b/file376.dylib 180,0,191 0,0,0
+5 5278 12 F 630095885 0 src/data 2/c/node_modules/b/file629.dylib 180,0,191 0,0,0
+5 5303 104 F 5217310931 0 src/data 2/c/node_modules/Photos Library.photoslibrary/file117.mov 180,0,191 0,0,0
+5 5407 88 F 4404439350 0 src/data 2/c/node_modules/Photos Library.photoslibrary/file575.mov 180,0,191 0,0,0
+5 5495 35 F 1742129827 0 src/data 2/c/node_modules/Photos Library.photoslibrary/file482 180,0,191 0,0,0
+5 5530 24 F 1205604867 0 src/data 2/c/node_modules/Photos Library.photoslibrary/file479.txt 180,0,191 0,0,0

@@ -19,7 +19,8 @@ let package = Package(
         ),
         .testTarget(
             name: "FilelightCoreTests",
-            dependencies: ["FilelightCore"]
+            dependencies: ["FilelightCore"],
+            exclude: ["Fixtures"] // read from the source tree via #filePath
         ),
     ]
 )
