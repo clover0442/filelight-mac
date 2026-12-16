@@ -71,8 +71,7 @@ struct MapContainer: View {
 
     private var colorSettings: ColorSettings {
         let scheme: FilelightCore.ColorScheme = systemContrast == .increased ? .highContrast : preferences.scheme
-        var settings = ColorSettings(scheme: scheme, contrast: preferences.contrast)
-        if colorScheme == .dark { settings.rainbowValueScale = ColorSettings.darkModeRainbowValueScale }
+        var settings = ColorSettings.standard(scheme: scheme, contrast: preferences.contrast, dark: colorScheme == .dark)
         if scheme == .accent {
             // Upstream's KDE scheme: a gradient from the highlight colour to the window colour.
             settings.accentStart = rgb(Color.accentColor)

@@ -77,9 +77,21 @@ struct Breadcrumb: View {
 
     var body: some View {
         let all = components
-        let shown = all.suffix(Self.maximumShown)
-        let hidden = all.dropLast(Self.maximumShown)
-        HStack(spacing: 4) {
+        // As many whole folder names as fit, nearest first; the rest go in the "…" menu.
+        ViewThatFits(in: .horizontal) {
+            ForEach((1 ... Self.maximumShown).reversed(), id: \.self) { count in
+                trail(all, showing: count)
+            }
+            trail(all, showing: 1).truncationMode(.middle)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Path"))
+    }
+
+    private func trail(_ all: [(name: String, path: String)], showing count: Int) -> some View {
+        let shown = all.suffix(count)
+        let hidden = all.dropLast(count)
+        return HStack(spacing: 4) {
             if !hidden.isEmpty {
                 Menu {
                     ForEach(Array(hidden.enumerated()), id: \.offset) { _, item in
@@ -97,20 +109,14 @@ struct Breadcrumb: View {
             ForEach(Array(shown.enumerated()), id: \.offset) { index, item in
                 if index > 0 { chevron }
                 if index == shown.count - 1 {
-                    // The folder being shown keeps its name longest; ancestors shrink first.
                     Text(item.name)
                         .foregroundStyle(.primary)
-                        .truncationMode(.middle)
-                        .layoutPriority(1)
                 } else {
                     Button(item.name) { model.open(path: item.path) }
                         .buttonStyle(.plain)
-                        .truncationMode(.middle)
                 }
             }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("Path"))
     }
 
     private var chevron: some View {

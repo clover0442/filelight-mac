@@ -94,20 +94,34 @@ public struct ColorSettings: Hashable, Sendable {
     /// Rainbow in Dark Mode: values are scaled down so full-brightness colours do not glare
     /// next to a dark window. Upstream had no dark adjustment (1.0).
     public var rainbowValueScale: Double
+    /// Rainbow in Dark Mode: files (drawn almost grey at the folder's value) are darkened further,
+    /// because a near-white segment on a dark window outshines the coloured folders around it.
+    /// Upstream had no dark adjustment (1.0).
+    public var rainbowFileValueScale: Double
 
     public init(scheme: ColorScheme = .rainbow, contrast: Int = 75,
                 accentStart: RGB = RGB(red: 0, green: 122, blue: 255),
                 accentEnd: RGB = RGB(red: 236, green: 236, blue: 236),
-                rainbowValueScale: Double = 1) {
+                rainbowValueScale: Double = 1, rainbowFileValueScale: Double = 1) {
         self.scheme = scheme
         self.contrast = contrast
         self.accentStart = accentStart
         self.accentEnd = accentEnd
         self.rainbowValueScale = rainbowValueScale
+        self.rainbowFileValueScale = rainbowFileValueScale
     }
 
     /// The value scale used for the Rainbow scheme in Dark Mode.
     public static let darkModeRainbowValueScale = 0.82
+    /// The extra value scale for files in the Rainbow scheme in Dark Mode.
+    public static let darkModeRainbowFileValueScale = 0.68
+
+    /// Upstream's colours, adjusted for Dark Mode when `dark` is true.
+    public static func standard(scheme: ColorScheme = .rainbow, contrast: Int = 75, dark: Bool) -> ColorSettings {
+        ColorSettings(scheme: scheme, contrast: contrast,
+                      rainbowValueScale: dark ? darkModeRainbowValueScale : 1,
+                      rainbowFileValueScale: dark ? darkModeRainbowFileValueScale : 1)
+    }
 }
 
 public enum SegmentColors {
@@ -159,7 +173,8 @@ public enum SegmentColors {
                     fill = HSV(hue: h, saturation: s2, value: v2 < 90 ? 90 : v2)
                     outline = HSV(hue: h, saturation: 17, value: v1)
                 } else if !segment.isFolder {
-                    fill = HSV(hue: h, saturation: 17, value: v1)
+                    let fileValue = settings.scheme == .rainbow ? Int(Double(v1) * settings.rainbowFileValueScale) : v1
+                    fill = HSV(hue: h, saturation: 17, value: fileValue)
                     outline = HSV(hue: h, saturation: 17, value: v2)
                 } else {
                     fill = HSV(hue: h, saturation: s1, value: v1)

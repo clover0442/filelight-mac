@@ -252,12 +252,27 @@ struct ColorTests {
         let tree = FileTree(rootPath: "/r", entries: [.folder("a", [.file("x", size: 100)]), .file("b", size: 50)])
         let map = RadialLayout.make(tree: tree, root: tree.root)
         let light = SegmentColors.colors(for: map, tree: tree, settings: ColorSettings())
-        var settings = ColorSettings()
-        settings.rainbowValueScale = ColorSettings.darkModeRainbowValueScale
+        let settings = ColorSettings.standard(dark: true)
         let dark = SegmentColors.colors(for: map, tree: tree, settings: settings)
         for (l, d) in zip(light.joined(), dark.joined()) {
             #expect(d.fill.hue == l.fill.hue)
             #expect(d.fill.value < l.fill.value)
         }
+        #expect(ColorSettings.standard(dark: false) == ColorSettings(), "light mode keeps upstream's colours")
+    }
+
+    @Test("files are darkened more than folders in dark mode")
+    func darkModeFiles() throws {
+        let tree = FileTree(rootPath: "/r", entries: [.folder("a", [.file("x", size: 100)]), .file("b", size: 90)])
+        let map = RadialLayout.make(tree: tree, root: tree.root)
+        let light = SegmentColors.colors(for: map, tree: tree, settings: ColorSettings())
+        let dark = SegmentColors.colors(for: map, tree: tree, settings: .standard(dark: true))
+        let ring = try #require(map.rings.first)
+        let folder = try #require(ring.firstIndex { $0.isFolder })
+        let file = try #require(ring.firstIndex { !$0.isFolder && !$0.isFilesGroup })
+        let folderRatio = Double(dark[0][folder].fill.value) / Double(light[0][folder].fill.value)
+        let fileRatio = Double(dark[0][file].fill.value) / Double(light[0][file].fill.value)
+        #expect(fileRatio < folderRatio)
+        #expect(abs(fileRatio - ColorSettings.darkModeRainbowValueScale * ColorSettings.darkModeRainbowFileValueScale) < 0.02)
     }
 }

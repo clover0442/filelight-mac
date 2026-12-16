@@ -35,6 +35,7 @@ struct GeneralSettings: View {
             } footer: {
                 Text("When scanning the startup disk, Filelight never counts the Data volume twice.")
                     .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
@@ -123,6 +124,7 @@ struct AppearanceSettings: View {
             } footer: {
                 Text("High Contrast is also used whenever Increase Contrast is on in Accessibility settings.")
                     .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
