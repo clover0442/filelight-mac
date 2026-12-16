@@ -45,25 +45,37 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # The app needs Xcode 26 or later; on images without it only the core tests run.
           - name: macOS 26 (Apple silicon)
             runner: macos-26
             app: true
           - name: macOS 26 (Intel)
             runner: macos-26-intel
             app: true
+          - name: macOS 15 (Apple silicon)
+            runner: macos-15
+            app: true
           - name: macOS 15 (Intel)
             runner: macos-15-intel
-            app: false
+            app: true
     steps:
       - uses: actions/checkout@v5
 
       - name: Select the newest release Xcode
+        id: xcode
         shell: bash
         run: |
           ls -d /Applications/Xcode*.app || true
           xcode=$(ls -d /Applications/Xcode_*.app | grep -vi -e beta -e release_candidate -e _rc | sort -V | tail -1)
           sudo xcode-select -s "$xcode"
           echo "::notice title=Environment ${{ matrix.runner }}::$(sw_vers -productVersion) $(uname -m), $(xcodebuild -version | tr '\n' ' '), $(swift --version 2>&1 | head -1)"
+          major=$(xcodebuild -version | awk 'NR == 1 { split($2, v, "."); print v[1] }')
+          if [ "${{ matrix.app }}" = true ] && [ "$major" -ge 26 ]; then
+            echo "app=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "app=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=App steps skipped on ${{ matrix.runner }}::The newest Xcode here is $major; the app needs Xcode 26 or later."
+          fi
 
       - name: Core tests (SwiftPM)
         shell: bash
@@ -72,13 +84,13 @@ jobs:
           swift test --package-path Packages/FilelightCore 2>&1 | python3 Tools/ci/annotate.py "Core tests ${{ matrix.runner }}"
 
       - name: Generate the Xcode project
-        if: matrix.app
+        if: steps.xcode.outputs.app == 'true'
         run: |
           brew install xcodegen
           xcodegen generate --spec project.yml
 
       - name: Build the Universal app
-        if: matrix.app
+        if: steps.xcode.outputs.app == 'true'
         shell: bash
         run: |
           set -o pipefail
@@ -88,7 +100,7 @@ jobs:
           make check-archs
 
       - name: App unit tests
-        if: matrix.app
+        if: steps.xcode.outputs.app == 'true'
         shell: bash
         run: |
           set -o pipefail
@@ -97,13 +109,19 @@ jobs:
             -only-testing:FilelightTests test 2>&1 \
             | python3 Tools/ci/annotate.py "App tests ${{ matrix.runner }}"
 
-      - name: Wait for IconServices
-        if: matrix.app
+      - name: Check that IconServices answers
+        id: icons
+        if: steps.xcode.outputs.app == 'true'
         shell: bash
-        run: Tools/ci/warm_icon_services.sh "IconServices ${{ matrix.runner }}"
+        run: |
+          if Tools/ci/check_icon_services.sh "IconServices ${{ matrix.runner }}"; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: UI tests
-        if: matrix.app
+        if: steps.xcode.outputs.app == 'true' && steps.icons.outputs.ok == 'true'
         shell: bash
         run: |
           set -o pipefail
@@ -119,6 +137,6 @@ jobs:
           exit "$status"
 
       - name: Report where the app's main thread was busy
-        if: failure() && matrix.app
+        if: failure() && steps.xcode.outputs.app == 'true'
         shell: bash
         run: python3 Tools/ci/main_thread_report.py "Main thread ${{ matrix.runner }}" build/samples/*.txt
