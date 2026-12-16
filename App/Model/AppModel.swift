@@ -298,6 +298,10 @@ final class AppModel {
     }
 
     private func finishLoading(tree: FileTree, unreadable: [UnreadableDirectory]?, target: String, intent: Intent) {
+        // A cached scan has no list of its own; keep ours only if it is about the same scan.
+        if unreadable == nil, self.tree?.rootPath != tree.rootPath {
+            self.unreadable = []
+        }
         self.tree = tree
         treeVersion += 1
         scanningPath = nil

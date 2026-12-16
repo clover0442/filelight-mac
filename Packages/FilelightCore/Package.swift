@@ -17,6 +17,11 @@ let package = Package(
                 .enableUpcomingFeature("ExistentialAny"),
             ]
         ),
+        .executableTarget(
+            name: "filelight-bench",
+            dependencies: ["FilelightCore"],
+            path: "Sources/filelight-bench"
+        ),
         .testTarget(
             name: "FilelightCoreTests",
             dependencies: ["FilelightCore"],

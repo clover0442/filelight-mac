@@ -85,6 +85,13 @@ public struct FileTree: Sendable {
     /// Number of records in the arena, including removed ones.
     public var nodeCount: Int { nodes.count }
 
+    /// Bytes held by the records, child index and name pools (pools may be shared with other
+    /// trees made by ``subtree(_:)`` or grafting, so this can count shared storage).
+    public var storageBytes: Int {
+        nodes.count * MemoryLayout<Node>.stride + childOrder.count * MemoryLayout<UInt32>.stride
+            + pools.reduce(0) { $0 + $1.count }
+    }
+
     // MARK: Per-node accessors
 
     @inlinable public func size(_ id: NodeID) -> UInt64 { nodes[Int(id.index)].size }

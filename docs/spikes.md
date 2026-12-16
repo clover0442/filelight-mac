@@ -7,17 +7,23 @@ outcome. CI covers what it can (marked); the rest needs the Apple silicon and In
 
 *Decides:* whether the bulk lister stays the default.
 
-1. `make build`, then in Terminal:
+1. In Terminal, from the repository:
    ```bash
-   swift run --package-path Packages/FilelightCore -c release filelight-bench ~ --lister bulk
+   swift run --package-path Packages/FilelightCore -c release filelight-bench ~ --lister bulk --repeat 4
    ```
    ```bash
-   swift run --package-path Packages/FilelightCore -c release filelight-bench ~ --lister posix
+   swift run --package-path Packages/FilelightCore -c release filelight-bench ~ --lister posix --repeat 4
    ```
-2. Run each three times after a warm-up run; compare wall time and the totals, which must match.
-3. Compare with `/usr/bin/time du -sk ~` (the plan's exit criterion: no slower than `du`).
+2. Ignore the first run (cold cache); compare wall time, and check the totals match.
+3. Compare with `/usr/bin/time du -sk ~` (the plan's exit criterion: no slower than `du`). The
+   bench total excludes folders' own blocks (as upstream), so it can be slightly below `du`.
 
-*Outcome:* not run yet. (The benchmark executable is still to be added.)
+*Outcome on macOS:* not run yet.
+
+*Linux data point (development container, POSIX lister, 4 threads, `/usr`, 93,636 entries):*
+cold 0.83 s, warm 0.08 s; 51 bytes of tree storage per entry (target: at most 64); total
+5,007,636 KiB against `du -sk` 5,046,736 KiB, where the 39,100 KiB gap is the folders' own
+blocks (39,052 KiB measured with `find -type d -printf %k`).
 
 ## (b) APFS clones and `ATTR_CMNEXT_PRIVATESIZE`
 

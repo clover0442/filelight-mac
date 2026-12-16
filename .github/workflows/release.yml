@@ -1,0 +1,108 @@
+# SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+# SPDX-FileCopyrightText: 2026 Filelight for macOS contributors
+#
+# Builds a Universal release, signs it, packages a DMG and a zip, and publishes a GitHub
+# release when a tag like v0.1.0 is pushed.
+#
+# Signing: releases are not notarised. With the secrets SIGNING_CERTIFICATE_P12 (base64 of a
+# .p12 holding a self-signed code-signing certificate) and SIGNING_CERTIFICATE_PASSWORD set,
+# every release is signed with that one identity, which lets macOS keep Full Disk Access across
+# updates (docs/spikes.md, spike d). Without them the app is signed ad hoc.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Select the newest release Xcode
+        shell: bash
+        run: |
+          xcode=$(ls -d /Applications/Xcode_*.app | grep -vi -e beta -e release_candidate -e _rc | sort -V | tail -1)
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+
+      - name: Work out the version
+        id: version
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then version="${GITHUB_REF#refs/tags/v}"; else version="0.0.0-dev.$GITHUB_RUN_NUMBER"; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        shell: bash
+        run: |
+          set -o pipefail
+          brew install xcodegen
+          xcodegen generate --spec project.yml
+          xcodebuild -project Filelight.xcodeproj -scheme Filelight -configuration Release \
+            -destination 'generic/platform=macOS' -derivedDataPath build/DerivedData \
+            MARKETING_VERSION="${{ steps.version.outputs.version }}" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            build 2>&1 | python3 Tools/ci/annotate.py "Release build"
+          make check-archs
+
+      - name: Sign
+        shell: bash
+        env:
+          CERTIFICATE: ${{ secrets.SIGNING_CERTIFICATE_P12 }}
+          PASSWORD: ${{ secrets.SIGNING_CERTIFICATE_PASSWORD }}
+        run: |
+          app=build/DerivedData/Build/Products/Release/Filelight.app
+          if [ -n "$CERTIFICATE" ]; then
+            keychain="$RUNNER_TEMP/signing.keychain-db"
+            security create-keychain -p "" "$keychain"
+            security set-keychain-settings "$keychain"
+            security unlock-keychain -p "" "$keychain"
+            echo "$CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+            security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$PASSWORD" -T /usr/bin/codesign
+            security set-key-partition-list -S apple-tool:,apple: -s -k "" "$keychain" > /dev/null
+            security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+            identity=$(security find-certificate -a -p "$keychain" | openssl x509 -noout -subject -nameopt multiline | awk -F' = ' '/commonName/ {print $2; exit}')
+            codesign --force --options runtime --timestamp=none --sign "$identity" --keychain "$keychain" "$app"
+            rm "$RUNNER_TEMP/certificate.p12"
+          else
+            echo "::warning::No signing certificate configured; signing ad hoc (Full Disk Access will not survive updates)."
+            codesign --force --options runtime --sign - "$app"
+          fi
+          codesign --verify --strict --verbose=2 "$app"
+          codesign -d -r- "$app"
+
+      - name: Package
+        shell: bash
+        run: |
+          version="${{ steps.version.outputs.version }}"
+          mkdir -p dist/dmg
+          cp -R build/DerivedData/Build/Products/Release/Filelight.app dist/dmg/
+          ln -s /Applications dist/dmg/Applications
+          hdiutil create -volname "Filelight $version" -srcfolder dist/dmg -ov -format UDZO "dist/Filelight-$version.dmg"
+          ditto -c -k --keepParent build/DerivedData/Build/Products/Release/Filelight.app "dist/Filelight-$version.zip"
+          (cd dist && shasum -a 256 "Filelight-$version.dmg" "Filelight-$version.zip" > "Filelight-$version.sha256")
+
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${{ steps.version.outputs.version }}"
+          gh release create "$GITHUB_REF_NAME" --draft --title "Filelight $version" \
+            --notes "Not notarised: see the README for how to open it the first time." \
+            "dist/Filelight-$version.dmg" "dist/Filelight-$version.zip" "dist/Filelight-$version.sha256"
+
+      - name: Keep the build (manual runs)
+        if: "!startsWith(github.ref, 'refs/tags/v')"
+        uses: actions/upload-artifact@v4
+        with:
+          name: Filelight-${{ steps.version.outputs.version }}
+          path: dist/*.dmg

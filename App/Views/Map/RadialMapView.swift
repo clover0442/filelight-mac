@@ -278,7 +278,8 @@ struct MapRenderer {
                 context.fill(path, with: .color(Self.color(fill)))
                 let outline = differentiateWithoutColor ? Self.color(segmentColors.outline) : gap
                 context.stroke(path, with: .color(outline), lineWidth: outlineWidth)
-                if segment.hasHiddenChildren, segment.isFolder {
+                // Upstream marks every folder in the outermost ring; only mark ones with content.
+                if segment.hasHiddenChildren, segment.isFolder, segment.size > 0 {
                     context.stroke(geometry.hiddenContentMarker(for: segment),
                                    with: .color(Self.color(segmentColors.outline).opacity(0.6)),
                                    style: StrokeStyle(lineWidth: max(1.5, geometry.unit * 0.05), lineCap: .butt))
