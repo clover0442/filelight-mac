@@ -96,6 +96,17 @@ jobs:
           set -o pipefail
           swift test --package-path Packages/FilelightCore 2>&1 | python3 Tools/ci/annotate.py "Core tests ${{ matrix.runner }}"
 
+      - name: "Spike (b): what APFS reports for clones"
+        # Reports only (docs/spikes.md); never fails the job. The runners' disks are APFS.
+        continue-on-error: true
+        shell: bash
+        run: |
+          clang -Wall -O1 -o "$RUNNER_TEMP/clone_private_size" Tools/spikes/clone_private_size.c
+          out=$("$RUNNER_TEMP/clone_private_size" "$RUNNER_TEMP/clone-spike" 2>&1) || true
+          echo "$out"
+          printf '::notice title=Spike (b) on %s::%s\n' "${{ matrix.runner }}" \
+            "$(printf '%s\n' "$out" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+
       - name: Generate the Xcode project
         if: steps.xcode.outputs.app == 'true'
         env:

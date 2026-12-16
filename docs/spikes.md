@@ -29,10 +29,18 @@ blocks (39,052 KiB measured with `find -type d -printf %k`).
 
 *Decides:* whether clones can be counted once.
 
-1. Create a 1 GB file and clone it: `mkfile 1g a && cp -c a b`.
-2. Request `ATTR_CMNEXT_PRIVATESIZE` with `getattrlist` on both files, then with
-   `getattrlistbulk` on the folder; record whether the bulk call accepts it.
-3. Expected if usable: private size near 0 for both while the clone is unmodified.
+`Tools/spikes/clone_private_size.c` writes a 64 MiB file, clones it with `clonefile`, rewrites
+the clone's first 8 MiB, and after each step prints both files' allocated size, private size,
+clone ID and clone count from `getattrlist` and from `getattrlistbulk`. CI runs it on every macOS
+runner (step "Spike (b)", reported as a notice), since the runners' disks are APFS. To run it on
+a Mac:
+
+```bash
+clang -Wall -O1 -o /tmp/clone_private_size Tools/spikes/clone_private_size.c && /tmp/clone_private_size /tmp/clone-spike
+```
+
+Expected if usable: private size near 0 for both files right after cloning, and near 8 MiB for
+both after the rewrite.
 
 *Outcome:* not run yet. Until then clones count in full, as in Finder and `du`.
 
@@ -73,7 +81,7 @@ documentation and the runner images.
 | Xcode 27 needs Apple silicon and macOS 26.6+, still builds x86_64 for targets below 27 | Xcode 27 release notes | |
 | Liquid Glass SwiftUI API unchanged in macOS 27 | SDK diff of `glassEffect`, `GlassEffectContainer` | |
 | `macos-26`, `macos-26-intel`, `macos-15-intel` runners exist | CI (automatic) | Confirmed December 2026. The arm64 jobs often wait, and GitHub sometimes drops them after 15 minutes ("not acquired by Runner"), which shows as cancelled |
-| Xcode version on each runner | CI notice "Environment" (automatic) | `macos-26` and `macos-26-intel`: macOS 26.7.3, Xcode 26.6 (17F113), Swift 6.3.3. `macos-15-intel`: macOS 15.8.3, Xcode 26.3 (17C529), Swift 6.2.4, so the app also builds and runs there |
+| Xcode version on each runner | CI notice "Environment" (automatic) | `macos-26` and `macos-26-intel`: macOS 26.7.3, Xcode 26.6 (17F113), Swift 6.3.3. `macos-15` and `macos-15-intel`: macOS 15.8.3, Xcode 26.3 (17C529), Swift 6.2.4, so the app also builds and runs there |
 
 ## CI notes
 
