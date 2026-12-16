@@ -41,7 +41,7 @@ final class QuickLook: NSObject {
     }
 }
 
-extension QuickLook: @preconcurrency QLPreviewPanelDataSource, @preconcurrency QLPreviewPanelDelegate {
+extension QuickLook: @preconcurrency QLPreviewPanelDataSource, QLPreviewPanelDelegate {
     func numberOfPreviewItems(in panel: QLPreviewPanel!) -> Int {
         items.count
     }

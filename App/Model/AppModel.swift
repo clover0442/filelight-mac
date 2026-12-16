@@ -226,7 +226,8 @@ final class AppModel {
             return LoadFailure(path: path, reason: .notFound)
         }
         guard isDirectory.boolValue else { return LoadFailure(path: path, reason: .notAFolder) }
-        if access(path, R_OK | X_OK) != 0 {
+        // Qualified: @Observable gives this class an access(keyPath:) method.
+        if Darwin.access(path, R_OK | X_OK) != 0 {
             return LoadFailure(path: path, reason: errno == EACCES || errno == EPERM ? .permissionDenied : .other(errno))
         }
         return nil

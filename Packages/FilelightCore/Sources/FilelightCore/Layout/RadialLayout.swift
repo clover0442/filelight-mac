@@ -178,6 +178,11 @@ public enum RadialLayout {
 public struct SegmentReference: Hashable, Sendable {
     public let ring: Int
     public let index: Int
+
+    public init(ring: Int, index: Int) {
+        self.ring = ring
+        self.index = index
+    }
 }
 
 public struct RadialSegment: Hashable, Sendable {
