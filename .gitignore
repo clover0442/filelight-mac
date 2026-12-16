@@ -25,3 +25,4 @@ Package.resolved
 .idea/
 *~
 .*.swp
+__pycache__/
