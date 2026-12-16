@@ -20,17 +20,30 @@ jobs:
   core-linux:
     name: Core tests (Linux, Swift 6.2)
     runs-on: ubuntu-24.04
-    container: swift:6.2-noble
+    env:
+      SWIFT_VERSION: "6.2.4"
     steps:
       - uses: actions/checkout@v5
-      - name: Install Python for the annotation filter
-        # Retried: the Ubuntu mirrors occasionally fail mid-update (apt exit 100).
+      - name: Install Swift from swift.org
+        # Not the swift Docker image: pulling it from Docker Hub failed with "unauthorized" on two
+        # runs in a row, and the runner image already has Python for the annotation filter.
         run: |
-          for attempt in 1 2 3; do
-            apt-get update -qq && apt-get install -y -qq python3 > /dev/null && break
-            sleep $((attempt * 15))
-          done
-          command -v python3
+          set -euo pipefail
+          base="https://download.swift.org/swift-${SWIFT_VERSION}-release/ubuntu2404/swift-${SWIFT_VERSION}-RELEASE"
+          file="swift-${SWIFT_VERSION}-RELEASE-ubuntu24.04.tar.gz"
+          dir="$RUNNER_TEMP/swift"
+          mkdir -p "$dir"
+          curl -fsSL --retry 4 -o "$dir/$file" "$base/$file"
+          curl -fsSL --retry 4 -o "$dir/$file.sig" "$base/$file.sig"
+          curl -fsSL --compressed --retry 4 -o "$dir/keys.asc" https://www.swift.org/keys/all-keys.asc
+          export GNUPGHOME="$dir/gnupg"
+          mkdir -m 700 "$GNUPGHOME"
+          gpg --batch --quiet --import "$dir/keys.asc"
+          gpg --batch --verify "$dir/$file.sig" "$dir/$file"
+          tar -xzf "$dir/$file" -C "$dir" --strip-components=1
+          echo "$dir/usr/bin" >> "$GITHUB_PATH"
+      - name: Show toolchain
+        run: swift --version && python3 --version
       - name: Core tests
         shell: bash
         run: |
