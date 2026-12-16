@@ -95,6 +95,7 @@ struct SidebarView: View {
                 return .volume(volume.url)
             }
             if preferences.favourites.contains(path) { return .favourite(path) }
+            if preferences.recents.contains(path) { return .recent(path) }
             return nil
         } set: { item in
             guard let item else { return }

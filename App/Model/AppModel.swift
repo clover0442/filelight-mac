@@ -137,7 +137,7 @@ final class AppModel {
 
     var windowTitle: String {
         if let tree, let current {
-            return current == tree.root && tree.rootPath == "/" ? volumeName(for: "/") : tree.name(current)
+            return tree.displayName(current)
         }
         if phase == .scanning, let scanningPath { return (scanningPath as NSString).lastPathComponent }
         return "Filelight"
@@ -148,11 +148,6 @@ final class AppModel {
     var canGoUp: Bool { currentPath.map { $0 != "/" } ?? false }
     var isScanning: Bool { phase == .scanning }
     var permissionProblems: [UnreadableDirectory] { unreadable.filter(\.isPermissionProblem) }
-
-    private func volumeName(for path: String) -> String {
-        let url = URL(fileURLWithPath: path)
-        return (try? url.resourceValues(forKeys: [.volumeLocalizedNameKey]).volumeLocalizedName) ?? path
-    }
 
     // MARK: Navigation
 

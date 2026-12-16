@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 // SPDX-FileCopyrightText: 2026 Filelight for macOS contributors
 
+import FilelightCore
 import Foundation
 
 enum Format {
@@ -27,5 +28,13 @@ enum Format {
 
     static func items(_ value: Int) -> String {
         String(localized: "\(value) items", comment: "Number of files and folders inside a folder")
+    }
+}
+
+extension FileTree {
+    /// The name to show for an item. The root of a scan stores its whole path, so it gets
+    /// Finder's name for the folder instead ("Macintosh HD" for "/").
+    func displayName(_ node: NodeID) -> String {
+        node == root ? FileManager.default.displayName(atPath: rootPath) : name(node)
     }
 }

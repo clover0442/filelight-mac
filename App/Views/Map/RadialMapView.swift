@@ -80,7 +80,7 @@ struct RadialMapView: View {
         .accessibilityValue(Text(Format.bytes(map.rootSize)))
         .accessibilityChildren { accessibilityElements }
         .accessibilityChartDescriptor(MapChartDescriptor(
-            title: tree.name(map.root),
+            title: tree.displayName(map.root),
             items: (map.rings.first ?? []).map { (name: accessibilityLabel(for: $0), size: $0.size) }
         ))
         .accessibilityIdentifier("RadialMap")

@@ -38,14 +38,19 @@ struct MapContainer: View {
             }
         }
         .animation(reduceMotion ? .easeInOut(duration: 0.15) : .smooth(duration: 0.3), value: model.current)
-        .overlay(alignment: .bottomTrailing) {
-            RingControls(model: model)
-                .padding(16)
-        }
         .overlay(alignment: .bottom) {
-            StatusCapsule(model: model)
-                .padding(.bottom, 14)
-                .padding(.horizontal, 90)
+            // One row, so the capsule never runs under the ring buttons; a hidden copy of the
+            // buttons on the leading side keeps the capsule centred under the map.
+            HStack(spacing: 12) {
+                RingControls(model: model)
+                    .hidden()
+                    .accessibilityHidden(true)
+                StatusCapsule(model: model)
+                    .frame(maxWidth: .infinity)
+                RingControls(model: model)
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 14)
         }
     }
 
@@ -100,7 +105,7 @@ struct CentreDisc: View {
                     .font(.headline)
                     .monospacedDigit()
                 if radius > 44 {
-                    Text(tree.name(map.root))
+                    Text(tree.displayName(map.root))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -124,7 +129,7 @@ struct CentreDisc: View {
         }
         .position(geometry.centre)
         .accessibilityLabel(Text("Enclosing folder"))
-        .accessibilityValue(Text("\(tree.name(map.root)), \(Format.bytes(map.rootSize))"))
+        .accessibilityValue(Text("\(tree.displayName(map.root)), \(Format.bytes(map.rootSize))"))
         .accessibilityIdentifier("CentreDisc")
     }
 }

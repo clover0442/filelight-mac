@@ -66,7 +66,7 @@ final class ScreenshotTests: XCTestCase {
     @MainActor
     private func launch(dark: Bool, scanning: Bool) -> XCUIApplication {
         let app = XCUIApplication()
-        var arguments = ["-didShowFullDiskAccessIntro", "YES", "-AppleInterfaceStyle", dark ? "Dark" : "Light"]
+        var arguments = ["-didShowFullDiskAccessIntro", "YES", "--appearance", dark ? "dark" : "light"]
         if scanning { arguments += ["--scan", fixture.path] }
         app.launchArguments = arguments
         app.launch()
@@ -109,12 +109,18 @@ final class ScreenshotTests: XCTestCase {
                 app.typeKey(.escape, modifierFlags: [])
             }
 
-            // Several items selected in the inspector list.
+            // Several items selected in the inspector list: the three largest folders, by name.
+            // Rows are found by label and clicked only if hittable, so a layout difference costs
+            // this screenshot rather than the run.
             let list = app.descendants(matching: .any)["ContentsList"]
-            let rows = list.descendants(matching: .cell)
-            if rows.count >= 3 {
-                rows.element(boundBy: 0).click()
-                XCUIElement.perform(withKeyModifiers: .shift) { rows.element(boundBy: 2).click() }
+            func row(_ name: String) -> XCUIElement? {
+                let match = list.descendants(matching: .any)
+                    .matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+                return match.exists && match.isHittable ? match : nil
+            }
+            if let first = row("Movies"), let third = row("Music") {
+                first.click()
+                XCUIElement.perform(withKeyModifiers: .shift) { third.click() }
                 sleep(1)
                 save(window.screenshot(), "\(mode)-5-multiple-selection")
             }

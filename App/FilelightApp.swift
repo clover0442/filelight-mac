@@ -33,6 +33,10 @@ struct FilelightApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let services = ServicesProvider()
 
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        if let appearance = LaunchOptions.appearance { NSApp.appearance = appearance }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.servicesProvider = services
         registerServicesOnce()
@@ -98,11 +102,23 @@ final class ServicesProvider: NSObject {
     }
 }
 
-/// Command-line options: `--scan <folder>` scans a folder at launch (used by the UI tests).
+/// Command-line options, used by the UI tests: `--scan <folder>` scans a folder at launch, and
+/// `--appearance light|dark` overrides the system appearance (the `-AppleInterfaceStyle`
+/// argument no longer does).
 enum LaunchOptions {
-    static var scanPath: String? {
+    static var scanPath: String? { value(after: "--scan") }
+
+    static var appearance: NSAppearance? {
+        switch value(after: "--appearance") {
+        case "dark": NSAppearance(named: .darkAqua)
+        case "light": NSAppearance(named: .aqua)
+        default: nil
+        }
+    }
+
+    private static func value(after option: String) -> String? {
         let arguments = ProcessInfo.processInfo.arguments
-        guard let index = arguments.firstIndex(of: "--scan"), arguments.indices.contains(index + 1) else { return nil }
+        guard let index = arguments.firstIndex(of: option), arguments.indices.contains(index + 1) else { return nil }
         return arguments[index + 1]
     }
 }

@@ -206,6 +206,17 @@ struct AppModelTests {
         #expect(pixels[3] == 0, "the corner outside the rings stays clear")
     }
 
+    @Test func titleNamesTheFolderNotItsPath() async throws {
+        model.open(path: fixture.path)
+        try await waitUntilReady()
+        #expect(model.windowTitle == (fixture.path as NSString).lastPathComponent)
+        let tree = try #require(model.tree)
+        #expect(tree.displayName(tree.root) == (fixture.path as NSString).lastPathComponent)
+        let alpha = try #require(tree.node(atPath: fixture.path + "/alpha"))
+        model.zoom(into: alpha)
+        #expect(model.windowTitle == "alpha")
+    }
+
     @Test func deletionNeedsConfirmation() async throws {
         model.open(path: fixture.path)
         try await waitUntilReady()

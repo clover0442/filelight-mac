@@ -97,9 +97,11 @@ struct Breadcrumb: View {
             ForEach(Array(shown.enumerated()), id: \.offset) { index, item in
                 if index > 0 { chevron }
                 if index == shown.count - 1 {
+                    // The folder being shown keeps its name longest; ancestors shrink first.
                     Text(item.name)
                         .foregroundStyle(.primary)
                         .truncationMode(.middle)
+                        .layoutPriority(1)
                 } else {
                     Button(item.name) { model.open(path: item.path) }
                         .buttonStyle(.plain)

@@ -35,6 +35,7 @@ struct GeneralSettings: View {
             } footer: {
                 Text("When scanning the startup disk, Filelight never counts the Data volume twice.")
                     .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             Section("Excluded Folders") {
@@ -122,6 +123,7 @@ struct AppearanceSettings: View {
             } footer: {
                 Text("High Contrast is also used whenever Increase Contrast is on in Accessibility settings.")
                     .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             Section("Map") {
