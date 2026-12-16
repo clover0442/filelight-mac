@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 // SPDX-FileCopyrightText: 2026 Filelight for macOS contributors
 
+import CoreGraphics
 import FilelightCore
 import Foundation
 import Testing
@@ -167,6 +168,42 @@ struct AppModelTests {
         model.select([remainingBeta, after.root])
         model.selection = remainingBeta
         #expect(model.selectedNodes == [remainingBeta])
+    }
+
+    /// The Core Graphics renderer draws each segment in its fill colour, with no GPU or window.
+    @Test func rendererFillsSegmentsWithTheirColours() async throws {
+        model.open(path: fixture.path)
+        try await waitUntilReady()
+        let side = 400
+        let layout = try #require(model.layout(side: Double(side), colors: ColorSettings()))
+        let geometry = MapGeometry(rect: CGRect(x: 0, y: 0, width: side, height: side),
+                                   ringCount: layout.map.rings.count)
+        let renderer = MapRenderer(map: layout.map, colors: layout.colors, geometry: geometry,
+                                   highlighted: nil, selected: [], differentiateWithoutColor: false, isDark: false)
+
+        let context = try #require(CGContext(
+            data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        // The renderer expects a flipped context, as AppKit gives a flipped view.
+        context.translateBy(x: 0, y: CGFloat(side))
+        context.scaleBy(x: 1, y: -1)
+        renderer.draw(in: context)
+        let pixels = try #require(context.data).assumingMemoryBound(to: UInt8.self)
+
+        let first = try #require(layout.map.rings.first?.first)
+        let expected = try #require(MapRenderer.color(layout.colors[0][0].fill).converted(
+            to: CGColorSpace(name: CGColorSpace.sRGB)!, intent: .defaultIntent, options: nil)?.components)
+        let point = geometry.midpoint(of: first)
+        // Memory rows run top to bottom, like the flipped coordinates.
+        let offset = (Int(point.y) * side + Int(point.x)) * 4
+        for channel in 0 ..< 3 {
+            let drawn = Double(pixels[offset + channel]) / 255
+            #expect(abs(drawn - Double(expected[channel])) < 0.02, "channel \(channel) of the first segment")
+        }
+        #expect(pixels[offset + 3] == 255, "the segment is opaque")
+        #expect(pixels[3] == 0, "the corner outside the rings stays clear")
     }
 
     @Test func deletionNeedsConfirmation() async throws {

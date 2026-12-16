@@ -6,7 +6,7 @@ import AppKit
 import FilelightCore
 import SwiftUI
 
-/// The rings, drawn in one Canvas pass, with pointer and keyboard interaction.
+/// The rings, drawn in one Core Graphics pass, with pointer and keyboard interaction.
 /// Replaces upstream's one-QML-Shape-per-segment map and its linear hit testing.
 struct RadialMapView: View {
     let model: AppModel
@@ -29,12 +29,13 @@ struct RadialMapView: View {
             map: map, colors: layout.colors, geometry: geometry,
             highlighted: highlightedReference,
             selected: Set(model.selectedNodes.compactMap { map.reference(for: $0) }),
-            gap: Color(nsColor: .windowBackgroundColor), accent: .accentColor,
             differentiateWithoutColor: differentiateWithoutColor, isDark: colorScheme == .dark
         )
-        Canvas(rendersAsynchronously: false) { context, _ in
-            renderer.draw(in: &context)
-        }
+        // Drawn by an AppKit view behind a clear SwiftUI layer that takes all the interaction.
+        // Not a SwiftUI Canvas: Canvas renders through Metal, which aborted on the virtual GPU of
+        // the macOS 15 CI runner (and could in a macOS VM); Core Graphics needs no GPU.
+        Color.clear
+        .background { MapDrawing(renderer: renderer) }
         .contentShape(Rectangle())
         .onContinuousHover(coordinateSpace: .local) { phase in
             switch phase {
@@ -278,48 +279,96 @@ struct MapChartDescriptor: AXChartDescriptorRepresentable {
     }
 }
 
-/// Everything needed to draw one frame, as plain values so the Canvas renderer needs no actor.
+/// Everything needed to draw one frame, as plain values.
 struct MapRenderer {
     let map: RadialMap
     let colors: [[SegmentColor]]
     let geometry: MapGeometry
     let highlighted: SegmentReference?
     let selected: Set<SegmentReference>
-    let gap: Color
-    let accent: Color
     let differentiateWithoutColor: Bool
     let isDark: Bool
 
-    func draw(in context: inout GraphicsContext) {
+    /// Draws into a flipped context (origin top left, as in SwiftUI). Dynamic system colours
+    /// resolve against the current drawing appearance, which AppKit sets for `draw(_:)`.
+    func draw(in context: CGContext) {
         let outlineWidth: CGFloat = differentiateWithoutColor ? 1.5 : 1
+        let gap = NSColor.windowBackgroundColor.cgColor
+        context.setLineJoin(.miter)
         for (ring, segments) in map.rings.enumerated() {
             for (index, segment) in segments.enumerated() {
-                let path = geometry.path(for: segment)
+                let path = geometry.path(for: segment).cgPath
                 let segmentColors = colors[ring][index]
                 var fill = segmentColors.fill
                 if SegmentReference(ring: ring, index: index) == highlighted {
                     fill.value = Int(Double(fill.value) * (isDark ? 0.75 : 0.85))
                 }
-                context.fill(path, with: .color(Self.color(fill)))
-                let outline = differentiateWithoutColor ? Self.color(segmentColors.outline) : gap
-                context.stroke(path, with: .color(outline), lineWidth: outlineWidth)
+                context.addPath(path)
+                context.setFillColor(Self.color(fill))
+                context.fillPath()
+                context.addPath(path)
+                context.setStrokeColor(differentiateWithoutColor ? Self.color(segmentColors.outline) : gap)
+                context.setLineWidth(outlineWidth)
+                context.strokePath()
                 // Upstream marks every folder in the outermost ring; only mark ones with content.
                 if segment.hasHiddenChildren, segment.isFolder, segment.size > 0 {
-                    context.stroke(geometry.hiddenContentMarker(for: segment),
-                                   with: .color(Self.color(segmentColors.outline).opacity(0.6)),
-                                   style: StrokeStyle(lineWidth: max(1.5, geometry.unit * 0.05), lineCap: .butt))
+                    context.addPath(geometry.hiddenContentMarker(for: segment).cgPath)
+                    context.setStrokeColor(Self.color(segmentColors.outline, alpha: 0.6))
+                    context.setLineWidth(max(1.5, geometry.unit * 0.05))
+                    context.setLineCap(.butt)
+                    context.strokePath()
                 }
             }
         }
+        context.setStrokeColor(NSColor.controlAccentColor.cgColor)
+        context.setLineWidth(2.5)
+        context.setLineJoin(.round)
         for selected in selected where map.rings.indices.contains(selected.ring)
             && map.rings[selected.ring].indices.contains(selected.index) {
-            context.stroke(geometry.path(for: map[selected]), with: .color(accent),
-                           style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
+            context.addPath(geometry.path(for: map[selected]).cgPath)
+            context.strokePath()
         }
     }
 
-    static func color(_ hsv: HSV) -> Color {
+    static func color(_ hsv: HSV, alpha: CGFloat = 1) -> CGColor {
         let unit = hsv.unitComponents
-        return Color(hue: unit.hue, saturation: unit.saturation, brightness: unit.brightness)
+        return NSColor(colorSpace: .sRGB, hue: unit.hue, saturation: unit.saturation, brightness: unit.brightness,
+                       alpha: alpha).cgColor
+    }
+}
+
+/// Shows a `MapRenderer`'s drawing. Purely visual: it takes no mouse events and has no
+/// accessibility of its own; the SwiftUI view in front of it handles both.
+struct MapDrawing: NSViewRepresentable {
+    let renderer: MapRenderer
+
+    func makeNSView(context: Context) -> MapDrawingView {
+        MapDrawingView()
+    }
+
+    func updateNSView(_ view: MapDrawingView, context: Context) {
+        view.renderer = renderer
+        view.needsDisplay = true
+    }
+}
+
+final class MapDrawingView: NSView {
+    var renderer: MapRenderer?
+
+    override var isFlipped: Bool { true }
+    override var isOpaque: Bool { false }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
+    }
+
+    override func isAccessibilityElement() -> Bool { false }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard let renderer, let context = NSGraphicsContext.current?.cgContext else { return }
+        renderer.draw(in: context)
     }
 }

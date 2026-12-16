@@ -123,6 +123,9 @@ jobs:
       - name: UI tests
         if: steps.xcode.outputs.app == 'true' && steps.icons.outputs.ok == 'true'
         shell: bash
+        env:
+          # Passed to the test runner as SCREENSHOT_DIR; ScreenshotTests saves PNGs there.
+          TEST_RUNNER_SCREENSHOT_DIR: ${{ github.workspace }}/build/screenshots
         run: |
           set -o pipefail
           # Samples the app while the tests drive it, in case its main thread hangs.
@@ -135,6 +138,15 @@ jobs:
             | python3 Tools/ci/annotate.py "UI tests ${{ matrix.runner }}" || status=$?
           kill "$sampler" 2> /dev/null || true
           exit "$status"
+
+      - name: Upload screenshots
+        if: always() && steps.icons.outputs.ok == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-${{ matrix.runner }}
+          path: build/screenshots
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Report where the app's main thread was busy
         if: failure() && steps.xcode.outputs.app == 'true'
