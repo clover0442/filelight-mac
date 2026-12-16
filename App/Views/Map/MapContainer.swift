@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 // SPDX-FileCopyrightText: 2026 Filelight for macOS contributors
 
+import AppKit
 import FilelightCore
 import SwiftUI
 
@@ -13,6 +14,8 @@ struct MapContainer: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.self) private var environment
     @State private var pointer: CGPoint?
+    /// A menu is open (the context menu or the menu bar): the pointer no longer means hover.
+    @State private var isMenuOpen = false
 
     private var preferences: Preferences { model.preferences }
 
@@ -29,7 +32,7 @@ struct MapContainer: View {
                 .id(model.current)
                 .transition(reduceMotion ? AnyTransition.opacity : AnyTransition.opacity.combined(with: .scale(scale: 0.96)))
                 .overlay(alignment: .topLeading) {
-                    if let pointer, let item = model.hovered, item != .centre {
+                    if !isMenuOpen, let pointer, let item = model.hovered, item != .centre {
                         HoverCard(model: model, tree: tree, map: layout.map, item: item)
                             .offset(Self.cardOffset(pointer: pointer, in: proxy.size))
                             .allowsHitTesting(false)
@@ -38,6 +41,12 @@ struct MapContainer: View {
             }
         }
         .animation(reduceMotion ? .easeInOut(duration: 0.15) : .smooth(duration: 0.3), value: model.current)
+        .onReceive(NotificationCenter.default.publisher(for: NSMenu.didBeginTrackingNotification)) { _ in
+            isMenuOpen = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSMenu.didEndTrackingNotification)) { _ in
+            isMenuOpen = false
+        }
         .overlay(alignment: .bottom) {
             // One row, so the capsule never runs under the ring buttons; a hidden copy of the
             // buttons on the leading side keeps the capsule centred under the map.
