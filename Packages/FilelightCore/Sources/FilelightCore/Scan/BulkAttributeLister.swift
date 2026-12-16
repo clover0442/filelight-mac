@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+// SPDX-FileCopyrightText: 2026 Filelight for macOS contributors
+
+#if canImport(Darwin)
+import Darwin
+
+/// Lists directories with `getattrlistbulk(2)`, which returns the attributes of many entries per
+/// system call instead of one `fstatat` per entry. This is the default lister on macOS.
+///
+/// Buffer layout per entry (getattrlist(2), getattrlistbulk(2)):
+/// - `u_int32_t` length of the whole entry
+/// - `attribute_set_t` returned attributes (always first because ATTR_CMN_RETURNED_ATTRS is requested)
+/// - `u_int32_t` ATTR_CMN_ERROR ("will be after ATTR_CMN_RETURNED_ATTRS")
+/// - the remaining common attributes in the order the man page lists them, then file attributes
+///
+/// `FSOPT_PACK_INVAL_ATTRS` makes every requested attribute present (invalid ones hold default
+/// values), so the layout is fixed. Attributes are only 4-byte aligned, hence `loadUnaligned`.
+public final class BulkAttributeLister: DirectoryLister {
+    private static let bufferSize = 256 * 1024
+    private let buffer: UnsafeMutableRawPointer
+
+    public init() {
+        buffer = UnsafeMutableRawPointer.allocate(byteCount: Self.bufferSize, alignment: 8)
+    }
+
+    deinit {
+        buffer.deallocate()
+    }
+
+    private static func bits<T: BinaryInteger>(_ value: T) -> attrgroup_t {
+        attrgroup_t(truncatingIfNeeded: value)
+    }
+
+    // vtype values from sys/vnode.h
+    private static let typeRegular: UInt32 = 1 // VREG
+    private static let typeDirectory: UInt32 = 2 // VDIR
+
+    public func list(path: UnsafePointer<CChar>, _ body: (UnsafeRawBufferPointer, ListedEntry) -> Bool) -> Int32 {
+        let fd = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        guard fd >= 0 else { return errno }
+        defer { close(fd) }
+
+        var request = attrlist()
+        request.bitmapcount = u_short(ATTR_BIT_MAP_COUNT)
+        request.commonattr = Self.bits(ATTR_CMN_RETURNED_ATTRS) | Self.bits(ATTR_CMN_ERROR)
+            | Self.bits(ATTR_CMN_NAME) | Self.bits(ATTR_CMN_DEVID) | Self.bits(ATTR_CMN_OBJTYPE)
+            | Self.bits(ATTR_CMN_FLAGS) | Self.bits(ATTR_CMN_FILEID)
+        request.fileattr = Self.bits(ATTR_FILE_LINKCOUNT) | Self.bits(ATTR_FILE_ALLOCSIZE)
+        let options = UInt64(truncatingIfNeeded: FSOPT_PACK_INVAL_ATTRS) | UInt64(truncatingIfNeeded: FSOPT_NOFOLLOW)
+
+        while true {
+            let count = getattrlistbulk(fd, &request, buffer, Self.bufferSize, options)
+            if count < 0 {
+                if errno == EINTR { continue }
+                return errno
+            }
+            if count == 0 { return 0 }
+
+            var entryStart = UnsafeRawPointer(buffer)
+            for _ in 0 ..< Int(count) {
+                let length = Int(entryStart.loadUnaligned(as: UInt32.self))
+                defer { entryStart += length }
+
+                var cursor = entryStart + MemoryLayout<UInt32>.size
+                let returned = cursor.loadUnaligned(as: attribute_set_t.self)
+                cursor += MemoryLayout<attribute_set_t>.size
+
+                let entryError = cursor.loadUnaligned(as: UInt32.self)
+                cursor += MemoryLayout<UInt32>.size
+
+                // ATTR_CMN_NAME: attrreference_t, offset relative to the reference itself
+                let nameReference = cursor
+                let nameOffset = Int(nameReference.loadUnaligned(as: Int32.self))
+                let nameLengthWithNUL = Int(nameReference.loadUnaligned(fromByteOffset: 4, as: UInt32.self))
+                cursor += MemoryLayout<attrreference_t>.size
+
+                let device = cursor.loadUnaligned(as: Int32.self) // dev_t
+                cursor += MemoryLayout<Int32>.size
+                let objectType = cursor.loadUnaligned(as: UInt32.self) // fsobj_type_t
+                cursor += MemoryLayout<UInt32>.size
+                let fileFlags = cursor.loadUnaligned(as: UInt32.self) // st_flags
+                cursor += MemoryLayout<UInt32>.size
+                let fileID = cursor.loadUnaligned(as: UInt64.self)
+                cursor += MemoryLayout<UInt64>.size
+
+                // File attributes (default values for non-files thanks to FSOPT_PACK_INVAL_ATTRS)
+                let linkCount = cursor.loadUnaligned(as: UInt32.self)
+                cursor += MemoryLayout<UInt32>.size
+                let allocatedSize = cursor.loadUnaligned(as: Int64.self) // off_t
+                cursor += MemoryLayout<Int64>.size
+
+                let nameLength = max(0, nameLengthWithNUL - 1)
+                let name = UnsafeRawBufferPointer(start: nameReference + nameOffset, count: nameLength)
+
+                let hasName = returned.commonattr & Self.bits(ATTR_CMN_NAME) != 0
+                guard hasName, nameLength > 0 else { continue }
+
+                let entry: ListedEntry
+                if entryError != 0 || returned.commonattr & Self.bits(ATTR_CMN_OBJTYPE) == 0 {
+                    entry = ListedEntry(kind: .skip)
+                } else {
+                    let kind: EntryKind
+                    switch objectType {
+                    case Self.typeDirectory: kind = .directory
+                    case Self.typeRegular: kind = .file
+                    default: kind = .skip // VLNK, VBLK, VCHR, VSOCK, VFIFO ...
+                    }
+                    let hasSize = returned.fileattr & Self.bits(ATTR_FILE_ALLOCSIZE) != 0
+                    entry = ListedEntry(
+                        kind: kind,
+                        allocatedSize: hasSize ? UInt64(max(0, allocatedSize)) : 0,
+                        device: UInt64(UInt32(bitPattern: device)),
+                        inode: fileID,
+                        linkCount: max(1, linkCount),
+                        isDataless: fileFlags & BSDFileFlags.dataless != 0,
+                        isFirmlink: fileFlags & BSDFileFlags.firmlink != 0
+                    )
+                }
+                if !body(name, entry) { return 0 }
+            }
+        }
+    }
+}
+
+/// Stops the calling thread from downloading cloud placeholders (iCloud Drive, File Provider)
+/// while it reads attributes. Only the scan worker threads use this; the rest of the app keeps
+/// the default so Quick Look and Open still fetch content on demand.
+enum DatalessPolicy {
+    static func disableMaterialisationForCurrentThread() {
+        _ = setiopolicy_np(IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES, IOPOL_SCOPE_THREAD,
+                           IOPOL_MATERIALIZE_DATALESS_FILES_OFF)
+    }
+}
+#endif
