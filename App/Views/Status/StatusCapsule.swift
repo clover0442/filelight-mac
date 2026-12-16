@@ -8,6 +8,7 @@ import SwiftUI
 struct StatusCapsule: View {
     let model: AppModel
     @State private var showsUnreadable = false
+    @State private var available: (path: String, bytes: Int64)?
 
     var body: some View {
         if let tree = model.tree, let current = model.current, let path = model.currentPath {
@@ -18,8 +19,8 @@ struct StatusCapsule: View {
                 Text(Format.items(tree.descendantCount(current)))
                     .monospacedDigit()
                     .fixedSize()
-                if let free = VolumeService.availableCapacity(at: path) {
-                    Text("\(Format.bytes(UInt64(max(free, 0)))) available")
+                if let available, available.path == path {
+                    Text("\(Format.bytes(UInt64(max(available.bytes, 0)))) available")
                         .monospacedDigit()
                         .fixedSize()
                 }
@@ -46,6 +47,10 @@ struct StatusCapsule: View {
             .glassSurface(in: Capsule(), fallback: .bar)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("StatusCapsule")
+            .task(id: path) {
+                let bytes = await Task.detached(priority: .utility) { VolumeService.availableCapacity(at: path) }.value
+                if !Task.isCancelled { available = bytes.map { (path: path, bytes: $0) } }
+            }
         }
     }
 }

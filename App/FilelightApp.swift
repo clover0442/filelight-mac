@@ -35,10 +35,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.servicesProvider = services
-        NSUpdateDynamicServices()
+        registerServicesOnce()
         if let path = LaunchOptions.scanPath {
             ScanCoordinator.shared.open([URL(fileURLWithPath: path, isDirectory: true)])
         }
+    }
+
+    /// Makes "View Disk Usage Statistics" appear in the Services menu straight away after an
+    /// install or update, instead of after the next login. Only once per version: it asks the
+    /// pasteboard server to rescan every app's services.
+    private func registerServicesOnce() {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+        let key = "servicesRegisteredForVersion"
+        guard UserDefaults.standard.string(forKey: key) != version else { return }
+        UserDefaults.standard.set(version, forKey: key)
+        DispatchQueue.main.async { NSUpdateDynamicServices() }
     }
 
     /// Folders dropped on the Dock icon, opened with "Open With", or `open -a Filelight <folder>`.

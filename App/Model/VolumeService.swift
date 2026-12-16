@@ -35,8 +35,9 @@ final class VolumeService {
 
     private(set) var volumes: [Volume] = []
     @ObservationIgnored private var observers: [any NSObjectProtocol] = []
+    @ObservationIgnored private var refreshTask: Task<Void, Never>?
 
-    private static let keys: [URLResourceKey] = [
+    nonisolated private static let keys: [URLResourceKey] = [
         .volumeLocalizedNameKey, .volumeTotalCapacityKey, .volumeAvailableCapacityKey,
         .volumeAvailableCapacityForImportantUsageKey, .volumeIsInternalKey, .volumeIsRemovableKey,
         .volumeIsLocalKey, .volumeIsRootFileSystemKey, .volumeIsBrowsableKey,
@@ -53,24 +54,35 @@ final class VolumeService {
         }
     }
 
+    /// Reads the mounted volumes off the main thread: capacity "for important usage" asks the
+    /// system to total purgeable space, which can take seconds, and a slow network volume longer.
     func refresh() {
-        let urls = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: Self.keys,
+        refreshTask?.cancel()
+        refreshTask = Task { [weak self] in
+            let volumes = await Task.detached(priority: .utility) { Self.mountedVolumes() }.value
+            guard !Task.isCancelled, let self else { return }
+            self.volumes = volumes
+        }
+    }
+
+    nonisolated private static func mountedVolumes() -> [Volume] {
+        let urls = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys,
                                                          options: [.skipHiddenVolumes]) ?? []
-        volumes = urls.compactMap(Self.volume(at:)).sorted { lhs, rhs in
+        return urls.compactMap(volume(at:)).sorted { lhs, rhs in
             if lhs.isRoot != rhs.isRoot { return lhs.isRoot }
             return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
         }
     }
 
-    /// Free space for the volume holding `path`.
-    static func availableCapacity(at path: String) -> Int64? {
+    /// Free space for the volume holding `path`. Can block for a while; call it off the main thread.
+    nonisolated static func availableCapacity(at path: String) -> Int64? {
         let values = try? URL(fileURLWithPath: path).resourceValues(forKeys: [
             .volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey,
         ])
         return values?.volumeAvailableCapacityForImportantUsage ?? values?.volumeAvailableCapacity.map { Int64($0) }
     }
 
-    private static func volume(at url: URL) -> Volume? {
+    nonisolated private static func volume(at url: URL) -> Volume? {
         guard let values = try? url.resourceValues(forKeys: Set(keys)), values.volumeIsBrowsable ?? true else {
             return nil
         }

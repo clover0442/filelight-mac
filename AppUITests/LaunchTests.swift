@@ -26,6 +26,7 @@ final class LaunchTests: XCTestCase {
         try Data((0 ..< size).map { _ in UInt8.random(in: 0 ... 255) }).write(to: url)
     }
 
+    @MainActor
     private func launch() -> XCUIApplication {
         let app = XCUIApplication()
         // Skip the Full Disk Access introduction and scan the fixture straight away.

@@ -17,7 +17,7 @@ workspace = os.environ.get("GITHUB_WORKSPACE", os.getcwd()).rstrip("/") + "/"
 compiler = re.compile(r"^(?P<file>/[^:]+):(?P<line>\d+):(?:(?P<col>\d+):)? (?P<kind>error|warning): (?P<msg>.*)$")
 swift_testing = re.compile(r"recorded an issue at (?P<file>[^:]+):(?P<line>\d+):(?P<col>\d+): (?P<msg>.*)$")
 xctest = re.compile(r"^(?P<file>/[^:]+):(?P<line>\d+): error: (?P<msg>.*)$")
-summary = re.compile(r"(Test run with .*|Executed \d+ tests?.*|\*\* (BUILD|TEST) (SUCCEEDED|FAILED) \*\*|error: .*|Fatal error.*|Crash.*)")
+summary = re.compile(r"(Test run with .*|Executed \d+ tests?.*|\*\* (BUILD|TEST) (SUCCEEDED|FAILED) \*\*|^error: .*|Fatal error.*)")
 
 
 def escape(text):

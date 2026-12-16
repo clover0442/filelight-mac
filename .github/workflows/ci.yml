@@ -24,7 +24,13 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Install Python for the annotation filter
-        run: apt-get update -qq && apt-get install -y -qq python3 > /dev/null
+        # Retried: the Ubuntu mirrors occasionally fail mid-update (apt exit 100).
+        run: |
+          for attempt in 1 2 3; do
+            apt-get update -qq && apt-get install -y -qq python3 > /dev/null && break
+            sleep $((attempt * 15))
+          done
+          command -v python3
       - name: Core tests
         shell: bash
         run: |
@@ -96,7 +102,18 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
+          # Samples the app while the tests drive it, in case its main thread hangs.
+          Tools/ci/sample_app.sh Filelight build/samples &
+          sampler=$!
+          status=0
           xcodebuild -project Filelight.xcodeproj -scheme Filelight -configuration Debug \
             -destination 'platform=macOS' -derivedDataPath build/DerivedData \
             -only-testing:FilelightUITests test 2>&1 \
-            | python3 Tools/ci/annotate.py "UI tests ${{ matrix.runner }}"
+            | python3 Tools/ci/annotate.py "UI tests ${{ matrix.runner }}" || status=$?
+          kill "$sampler" 2> /dev/null || true
+          exit "$status"
+
+      - name: Report where the app's main thread was busy
+        if: failure() && matrix.app
+        shell: bash
+        run: python3 Tools/ci/main_thread_report.py "Main thread ${{ matrix.runner }}" build/samples/*.txt
