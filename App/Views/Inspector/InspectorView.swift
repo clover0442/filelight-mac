@@ -11,11 +11,19 @@ struct InspectorView: View {
 
     var body: some View {
         if let tree = model.tree, let current = model.current, model.phase == .ready {
+            let several = model.selectedNodes.count > 1
             VStack(spacing: 0) {
-                if model.selectedNodes.count > 1 {
-                    MultipleSelectionHeader(tree: tree, nodes: model.orderedSelection)
-                } else {
+                // One header height whatever is selected, so the list below never moves under the
+                // pointer: a shift-click that grew the selection used to pull the next row up under
+                // it. The item header stays in the layout, hidden, beneath the summary of several.
+                ZStack(alignment: .topLeading) {
                     InspectorHeader(tree: tree, node: model.selection ?? current, shownFolder: current)
+                        .opacity(several ? 0 : 1)
+                        .allowsHitTesting(!several)
+                        .accessibilityHidden(several)
+                    if several {
+                        MultipleSelectionHeader(tree: tree, nodes: model.orderedSelection)
+                    }
                 }
                 Divider()
                 ContentsList(model: model, tree: tree, folder: current)
@@ -70,32 +78,34 @@ struct InspectorHeader: View {
                     .resizable()
                     .frame(width: 48, height: 48)
                     .accessibilityHidden(true)
+                // The same lines for every item, present before the details load, so the header
+                // keeps one height (see InspectorView).
+                let name = FileActions.displayName(for: url)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(FileActions.displayName(for: url))
+                    Text(name)
                         .font(.title3.weight(.semibold))
-                        .lineLimit(2)
+                        .lineLimit(1)
                         .truncationMode(.middle)
                         .textSelection(.enabled)
-                    if let kind = details.kind {
-                        Text(kind).foregroundStyle(.secondary)
-                    }
+                        .help(name)
+                    Text(verbatim: details.kind ?? " ").foregroundStyle(.secondary)
                 }
             }
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 5) {
-                row("On disk", Format.bytes(tree.size(node)))
-                if !isFolder, let logical = details.logicalSize {
-                    row("Size", Format.bytes(UInt64(max(logical, 0))))
-                }
+                row("On disk", node == shownFolder
+                    ? Format.bytes(tree.size(node))
+                    : "\(Format.bytes(tree.size(node))) (\(Format.percent(tree.size(node), of: tree.size(shownFolder))))")
                 if isFolder {
                     row("Items", Format.count(tree.descendantCount(node)))
+                } else {
+                    row("Size", details.logicalSize.map { Format.bytes(UInt64(max($0, 0))) } ?? "")
                 }
-                if node != shownFolder {
-                    row("Share", Format.percent(tree.size(node), of: tree.size(shownFolder)))
-                }
-                if let modified = details.modified {
-                    GridRow {
-                        Text("Modified").foregroundStyle(.secondary).gridColumnAlignment(.trailing)
+                GridRow {
+                    Text("Modified").foregroundStyle(.secondary).gridColumnAlignment(.trailing)
+                    if let modified = details.modified {
                         Text(modified, format: .dateTime.day().month().year().hour().minute())
+                    } else {
+                        Text(verbatim: "")
                     }
                 }
                 row("Where", Format.abbreviatedPath(url.deletingLastPathComponent().path(percentEncoded: false)))
