@@ -7,7 +7,8 @@
 # the macos-26-intel image (December 2026) iconservicesagent never replied, so every UI query
 # timed out with the app's main thread waiting on it.
 #
-# Exit status 0 if an icon arrives within the time limit, 1 otherwise, with a notice or warning
+# Where IconServices works it answers in 1 or 2 seconds, so the 30 second limit is generous.
+# Exit status 0 if an icon arrives within the limit, 1 otherwise, with a notice or warning
 # annotation either way.
 #
 # Usage: Tools/ci/check_icon_services.sh <label for the annotation>
@@ -31,7 +32,7 @@ icon() {
 }
 
 start=$(date +%s)
-if icon 150; then
+if icon 30; then
   echo "::notice title=$label::IconServices answered after $(( $(date +%s) - start )) s"
   exit 0
 fi

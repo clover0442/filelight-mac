@@ -12,7 +12,9 @@ rewritten in Swift and SwiftUI. It is not affiliated with KDE (see [NOTICE.md](N
 - macOS 14 Sonoma or later, on Apple silicon or Intel. The app is a single Universal binary.
   (macOS 27 runs on Apple silicon only, so Intel Macs are supported up to macOS 26 Tahoe.)
 - To build: Xcode 26 or later, and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
-  (`brew install xcodegen`).
+  (`brew install xcodegen`). On an Intel Mac, Homebrew no longer has a ready-made build and
+  compiles XcodeGen from source, which takes several minutes; the `xcodegen.zip` on XcodeGen's
+  releases page avoids that.
 
 ## Build from source
 

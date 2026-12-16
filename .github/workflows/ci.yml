@@ -98,9 +98,26 @@ jobs:
 
       - name: Generate the Xcode project
         if: steps.xcode.outputs.app == 'true'
+        env:
+          XCODEGEN_VERSION: "2.49.0"
+        # XcodeGen's own release build rather than Homebrew's: Homebrew no longer has bottles for
+        # Intel Macs and compiled XcodeGen from source there, which took 5 to 15 minutes a run.
         run: |
-          brew install xcodegen
-          xcodegen generate --spec project.yml
+          set -euo pipefail
+          zip="$RUNNER_TEMP/xcodegen.zip"
+          dir="$RUNNER_TEMP/xcodegen"
+          if curl -fsSL --retry 4 -o "$zip" \
+               "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip" \
+             && ditto -x -k "$zip" "$dir" \
+             && "$dir/xcodegen/bin/xcodegen" --version; then
+            shasum -a 256 "$zip"
+            xcodegen="$dir/xcodegen/bin/xcodegen"
+          else
+            echo "::warning title=XcodeGen::The $XCODEGEN_VERSION release did not download or run here; installing it with Homebrew"
+            brew install xcodegen
+            xcodegen=xcodegen
+          fi
+          "$xcodegen" generate --spec project.yml
 
       - name: Build the Universal app
         if: steps.xcode.outputs.app == 'true'
