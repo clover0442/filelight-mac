@@ -131,7 +131,11 @@ def report(path):
     for index, frame in enumerate(trail):
         if name(frame.symbol) in RUN_LOOP_WAIT or "NSApplication run" in frame.symbol or "CFRunLoopRunSpecific" in frame.symbol:
             start = index
-    lines += [f"{f.count} {f.symbol}" for f in trail[start:start + 40]]
+    # The blocking call is at the leaf end; keep the first frames for context and the last ones.
+    shown = trail[start:]
+    if len(shown) > 40:
+        shown = shown[:6] + [None] + shown[-32:]
+    lines += ["…" if f is None else f"{f.count} {f.symbol}" for f in shown]
     return busy, "\n".join(lines)[:3800]
 
 

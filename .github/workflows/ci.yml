@@ -97,6 +97,11 @@ jobs:
             -only-testing:FilelightTests test 2>&1 \
             | python3 Tools/ci/annotate.py "App tests ${{ matrix.runner }}"
 
+      - name: Wait for IconServices
+        if: matrix.app
+        shell: bash
+        run: Tools/ci/warm_icon_services.sh "IconServices ${{ matrix.runner }}"
+
       - name: UI tests
         if: matrix.app
         shell: bash
