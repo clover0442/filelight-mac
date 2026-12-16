@@ -31,7 +31,8 @@ public enum MountTable {
         #if canImport(Darwin)
         let count = getfsstat(nil, 0, MNT_NOWAIT)
         guard count > 0 else { return [] }
-        var buffer = [statfs](repeating: statfs(), count: Int(count))
+        // `statfs` is also a function on Darwin, so spell the array type through its element.
+        var buffer = Array(repeating: statfs(), count: Int(count))
         let filled = buffer.withUnsafeMutableBufferPointer { pointer in
             getfsstat(pointer.baseAddress, Int32(MemoryLayout<statfs>.stride * Int(count)), MNT_NOWAIT)
         }

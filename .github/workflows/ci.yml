@@ -23,6 +23,8 @@ jobs:
     container: swift:6.2-noble
     steps:
       - uses: actions/checkout@v5
+      - name: Install Python for the annotation filter
+        run: apt-get update -qq && apt-get install -y -qq python3 > /dev/null
       - name: Core tests
         shell: bash
         run: |
