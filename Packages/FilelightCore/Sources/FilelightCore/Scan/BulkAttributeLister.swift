@@ -83,11 +83,16 @@ public final class BulkAttributeLister: DirectoryLister {
                 let fileID = cursor.loadUnaligned(as: UInt64.self)
                 cursor += MemoryLayout<UInt64>.size
 
-                // File attributes (default values for non-files thanks to FSOPT_PACK_INVAL_ATTRS)
-                let linkCount = cursor.loadUnaligned(as: UInt32.self)
-                cursor += MemoryLayout<UInt32>.size
-                let allocatedSize = cursor.loadUnaligned(as: Int64.self) // off_t
-                cursor += MemoryLayout<Int64>.size
+                // File attributes. Directory entries carry no file-attribute group at all, even
+                // with FSOPT_PACK_INVAL_ATTRS (seen on macOS 26), so only read them for the rest.
+                var linkCount: UInt32 = 1
+                var allocatedSize: Int64 = 0
+                if objectType != Self.typeDirectory {
+                    linkCount = cursor.loadUnaligned(as: UInt32.self)
+                    cursor += MemoryLayout<UInt32>.size
+                    allocatedSize = cursor.loadUnaligned(as: Int64.self) // off_t
+                    cursor += MemoryLayout<Int64>.size
+                }
 
                 let nameLength = max(0, nameLengthWithNUL - 1)
                 let name = UnsafeRawBufferPointer(start: nameReference + nameOffset, count: nameLength)
@@ -105,7 +110,7 @@ public final class BulkAttributeLister: DirectoryLister {
                     case Self.typeRegular: kind = .file
                     default: kind = .skip // VLNK, VBLK, VCHR, VSOCK, VFIFO ...
                     }
-                    let hasSize = returned.fileattr & Self.bits(ATTR_FILE_ALLOCSIZE) != 0
+                    let hasSize = kind == .file && returned.fileattr & Self.bits(ATTR_FILE_ALLOCSIZE) != 0
                     entry = ListedEntry(
                         kind: kind,
                         allocatedSize: hasSize ? UInt64(max(0, allocatedSize)) : 0,

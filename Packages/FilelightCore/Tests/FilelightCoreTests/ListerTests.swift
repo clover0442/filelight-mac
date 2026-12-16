@@ -121,7 +121,9 @@ func allListers() -> [(String, any DirectoryLister)] {
             let (posixError, posix) = listAll(POSIXLister(), path)
             let (bulkError, bulk) = listAll(BulkAttributeLister(), path)
             #expect(posixError == 0 && bulkError == 0)
-            #expect(posix == bulk)
+            #expect(posix.map(\.name) == bulk.map(\.name))
+            let differences = zip(posix, bulk).filter { $0 != $1 }.prefix(5).map { "\($0) / \($1)" }
+            #expect(differences.isEmpty, "posix / bulk: \(differences.joined(separator: "; "))")
         }
     }
     #endif

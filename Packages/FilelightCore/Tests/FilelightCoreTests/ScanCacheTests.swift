@@ -99,4 +99,17 @@ import Testing
         #expect(again.tree.size(again.tree.root) == first.tree.size(first.tree.root))
         #expect(again.tree.descendantCount(again.tree.root) == first.tree.descendantCount(first.tree.root))
     }
+    @Test func removedEntriesLeaveEveryCachedTree() async throws {
+        let cache = ScanCache()
+        await cache.store(usr)
+        await cache.store(FileTree(rootPath: "/opt", entries: [.file("x", size: 1)]))
+        await cache.removeEntries(atPaths: ["/usr/local/bin/tool", "/opt"])
+        #expect(await cache.cachedRootPaths == ["/usr"])
+        guard case let .hit(tree, node) = await cache.lookup(path: "/usr/local") else {
+            Issue.record("expected a hit"); return
+        }
+        #expect(tree.size(node) == 5)
+        #expect(tree.size(tree.root) == 115)
+        #expect(tree.node(atPath: "/usr/local/bin/tool") == nil)
+    }
 }

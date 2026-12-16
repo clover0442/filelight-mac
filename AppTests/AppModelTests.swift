@@ -1,0 +1,173 @@
+// SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+// SPDX-FileCopyrightText: 2026 Filelight for macOS contributors
+
+import FilelightCore
+import Foundation
+import Testing
+@testable import Filelight
+
+/// A folder of real files for a test, removed afterwards.
+final class Fixture {
+    let root: URL
+
+    init() throws {
+        let base = URL(fileURLWithPath: NSTemporaryDirectory()).resolvingSymlinksInPath()
+        root = base.appendingPathComponent("FilelightAppTests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try file("alpha/one.bin", size: 300_000)
+        try file("alpha/two.bin", size: 100_000)
+        try file("beta/three.bin", size: 50_000)
+        try file("gamma.bin", size: 80_000)
+    }
+
+    deinit {
+        try? FileManager.default.removeItem(at: root)
+    }
+
+    func file(_ relative: String, size: Int) throws {
+        let url = root.appendingPathComponent(relative)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        // Random bytes, so APFS can't store the file compressed or sparse.
+        var bytes = [UInt8](repeating: 0, count: size)
+        for index in bytes.indices { bytes[index] = UInt8.random(in: 0 ... 255) }
+        try Data(bytes).write(to: url)
+    }
+
+    var path: String { FileTree.normalise(root.path(percentEncoded: false)) }
+}
+
+@MainActor
+struct AppModelTests {
+    let fixture: Fixture
+    let model: AppModel
+
+    init() throws {
+        fixture = try Fixture()
+        let defaults = UserDefaults(suiteName: "FilelightAppTests-\(UUID().uuidString)")!
+        model = AppModel(preferences: Preferences(defaults: defaults), coordinator: ScanCoordinator())
+    }
+
+    private func waitUntilReady(_ timeout: Duration = .seconds(20)) async throws {
+        let clock = ContinuousClock()
+        let deadline = clock.now + timeout
+        while model.phase != .ready, clock.now < deadline {
+            if case .failed = model.phase { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        try #require(model.phase == .ready, "phase is \(model.phase)")
+    }
+
+    @Test func scansAndNavigates() async throws {
+        model.open(path: fixture.path)
+        try await waitUntilReady()
+        let tree = try #require(model.tree)
+        #expect(model.currentPath == fixture.path)
+        #expect(tree.descendantCount(tree.root) == 6)
+        #expect(tree.size(tree.root) >= 530_000)
+
+        let alpha = try #require(tree.node(atPath: fixture.path + "/alpha"))
+        model.zoom(into: alpha)
+        #expect(model.currentPath == fixture.path + "/alpha")
+        #expect(model.phase == .ready) // inside the scan: no rescan
+        #expect(model.canGoBack)
+
+        model.goBack()
+        #expect(model.currentPath == fixture.path)
+        model.goForward()
+        #expect(model.currentPath == fixture.path + "/alpha")
+        model.goUp()
+        #expect(model.currentPath == fixture.path)
+        #expect(model.history.back == [fixture.path, fixture.path + "/alpha"])
+    }
+
+    @Test func goingAboveTheScanRescansTheParent() async throws {
+        model.open(path: fixture.path + "/alpha")
+        try await waitUntilReady()
+        model.goUp()
+        try await waitUntilReady()
+        #expect(model.currentPath == fixture.path)
+        #expect(model.tree?.rootPath == fixture.path)
+    }
+
+    @Test func layoutDrawsTheLargestItemsFirst() async throws {
+        model.open(path: fixture.path)
+        try await waitUntilReady()
+        let tree = try #require(model.tree)
+        let result = try #require(model.layout(side: 600, colors: ColorSettings()))
+        let names = result.map.rings[0].compactMap(\.node).map { tree.name($0) }
+        #expect(names.first == "alpha")
+        #expect(result.colors.map(\.count) == result.map.rings.map(\.count))
+    }
+
+    @Test func missingFolderFails() {
+        model.open(path: fixture.path + "/does-not-exist")
+        #expect(model.phase == .failed(AppModel.LoadFailure(path: fixture.path + "/does-not-exist", reason: .notFound)))
+    }
+
+    @Test func fileIsNotAFolder() {
+        model.open(path: fixture.path + "/gamma.bin")
+        guard case let .failed(failure) = model.phase else {
+            Issue.record("expected a failure"); return
+        }
+        #expect(failure.reason == .notAFolder)
+    }
+
+    @Test func trashUpdatesTheMapAndUndoPutsItBack() async throws {
+        model.open(path: fixture.path)
+        try await waitUntilReady()
+        let tree = try #require(model.tree)
+        let gamma = try #require(tree.node(atPath: fixture.path + "/gamma.bin"))
+        let sizeBefore = tree.size(tree.root)
+        let gammaSize = tree.size(gamma)
+
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        undo.beginUndoGrouping()
+        model.moveToTrash([gamma], undoManager: undo)
+        undo.endUndoGrouping()
+
+        #expect(!FileManager.default.fileExists(atPath: fixture.path + "/gamma.bin"))
+        let after = try #require(model.tree)
+        #expect(after.size(after.root) == sizeBefore - gammaSize)
+        #expect(after.node(atPath: fixture.path + "/gamma.bin") == nil)
+
+        undo.undo()
+        #expect(FileManager.default.fileExists(atPath: fixture.path + "/gamma.bin"))
+        try await waitUntilReady()
+        let restored = try #require(model.tree)
+        #expect(restored.node(atPath: fixture.path + "/gamma.bin") != nil)
+        #expect(restored.size(restored.root) == sizeBefore)
+    }
+
+    @Test func deletionNeedsConfirmation() async throws {
+        model.open(path: fixture.path)
+        try await waitUntilReady()
+        let tree = try #require(model.tree)
+        let beta = try #require(tree.node(atPath: fixture.path + "/beta"))
+        model.requestPermanentDeletion([beta])
+        #expect(model.pendingPermanentDeletion == [fixture.path + "/beta"])
+        #expect(FileManager.default.fileExists(atPath: fixture.path + "/beta"))
+        model.confirmPermanentDeletion()
+        #expect(!FileManager.default.fileExists(atPath: fixture.path + "/beta"))
+        #expect(model.tree?.node(atPath: fixture.path + "/beta") == nil)
+    }
+
+    @Test func otherWindowsDropDeletedItems() async throws {
+        let coordinator = ScanCoordinator()
+        let defaults = UserDefaults(suiteName: "FilelightAppTests-\(UUID().uuidString)")!
+        let first = AppModel(preferences: Preferences(defaults: defaults), coordinator: coordinator)
+        let second = AppModel(preferences: Preferences(defaults: defaults), coordinator: coordinator)
+        first.open(path: fixture.path)
+        second.open(path: fixture.path + "/alpha")
+        let clock = ContinuousClock()
+        let deadline = clock.now + .seconds(20)
+        while (first.phase != .ready || second.phase != .ready), clock.now < deadline {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        let tree = try #require(first.tree)
+        let one = try #require(tree.node(atPath: fixture.path + "/alpha/one.bin"))
+        first.requestPermanentDeletion([one])
+        first.confirmPermanentDeletion()
+        #expect(second.tree?.node(atPath: fixture.path + "/alpha/one.bin") == nil)
+    }
+}

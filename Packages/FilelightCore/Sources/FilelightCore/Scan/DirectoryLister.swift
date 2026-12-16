@@ -18,10 +18,11 @@ public enum EntryKind: UInt8, Sendable {
 /// Attributes of one directory entry, as reported by a ``DirectoryLister``.
 public struct ListedEntry: Sendable, Equatable {
     public var kind: EntryKind
-    /// Bytes allocated on disk (`st_blocks * 512`, or `ATTR_FILE_ALLOCSIZE`).
+    /// Bytes allocated on disk (`st_blocks * 512`, or `ATTR_FILE_ALLOCSIZE`); 0 for directories.
     public var allocatedSize: UInt64
     public var device: UInt64
     public var inode: UInt64
+    /// Hard links to a file; always 1 for directories.
     public var linkCount: UInt32
     /// `SF_DATALESS`: a cloud placeholder whose content is not on this disk.
     public var isDataless: Bool

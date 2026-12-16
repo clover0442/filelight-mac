@@ -61,12 +61,15 @@ public final class POSIXLister: DirectoryLister {
         let dataless = false
         let firmlink = false
         #endif
+        // A directory's own blocks are not counted (as upstream), and its link count only
+        // reflects subdirectories, so both are reported as for the bulk lister.
+        let isFile = kind == .file
         return ListedEntry(
             kind: kind,
-            allocatedSize: UInt64(max(0, Int64(info.st_blocks))) * 512,
+            allocatedSize: isFile ? UInt64(max(0, Int64(info.st_blocks))) * 512 : 0,
             device: UInt64(truncatingIfNeeded: info.st_dev),
             inode: UInt64(truncatingIfNeeded: info.st_ino),
-            linkCount: UInt32(truncatingIfNeeded: info.st_nlink),
+            linkCount: isFile ? UInt32(truncatingIfNeeded: info.st_nlink) : 1,
             isDataless: dataless,
             isFirmlink: firmlink
         )

@@ -62,6 +62,20 @@ public actor ScanCache {
         }
     }
 
+    /// Drops entries that were deleted or moved to the Trash from every cached tree. A cached
+    /// tree whose root was removed is dropped entirely.
+    public func removeEntries(atPaths paths: [String]) {
+        let targets = paths.map(FileTree.normalise)
+        trees.removeAll { tree in targets.contains { Self.path(tree.rootPath, isInsideOrEqualTo: $0) } }
+        for index in trees.indices {
+            for path in targets {
+                if let node = trees[index].node(atPath: path) {
+                    trees[index].remove(node)
+                }
+            }
+        }
+    }
+
     /// Upstream `emptyCache()`, used by Rescan.
     public func removeAll() {
         trees.removeAll()
