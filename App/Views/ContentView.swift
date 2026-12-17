@@ -24,6 +24,7 @@ struct ContentView: View {
                         .inspectorColumnWidth(min: 250, ideal: 290, max: 440)
                 }
         }
+        .background(WindowFitter())
         .navigationTitle(model.windowTitle)
         .navigationSubtitle(subtitle)
         .toolbar { MainToolbar(model: model) }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 // SPDX-FileCopyrightText: 2026 Filelight for macOS contributors
 
+import AppKit
 import XCTest
 
 /// Takes screenshots of the main states, in light and dark appearance, for reviewing the design
@@ -56,6 +57,20 @@ final class ScreenshotTests: XCTestCase {
     }
 
     @MainActor
+    /// Reports the window's and columns' frames next to the screen's, as a GitHub notice (the
+    /// line passes through xcodebuild's output), to check that the window fits each runner's
+    /// display. XCUITest frames have a top-left origin; NSScreen's have a bottom-left one.
+    @MainActor
+    private func reportGeometry(_ app: XCUIApplication, _ stage: String) {
+        func frame(_ identifier: String) -> String {
+            let element = app.descendants(matching: .any)[identifier]
+            return element.exists ? "\(element.frame)" : "none"
+        }
+        let screen = NSScreen.main.map { "\($0.frame), visible \($0.visibleFrame)" } ?? "unknown"
+        print("::notice title=Geometry \(stage)::window \(app.windows.firstMatch.frame); screen \(screen); "
+              + "map \(frame("RadialMap")); contents \(frame("ContentsList"))")
+    }
+
     private func save(_ screenshot: XCUIScreenshot, _ name: String) {
         let attachment = XCTAttachment(screenshot: screenshot)
         attachment.name = name
@@ -80,6 +95,7 @@ final class ScreenshotTests: XCTestCase {
 
             let empty = launch(dark: dark, scanning: false)
             if empty.buttons["Scan Home Folder"].waitForExistence(timeout: 15) {
+                reportGeometry(empty, "\(mode) empty")
                 save(empty.windows.firstMatch.screenshot(), "\(mode)-1-empty")
             }
             empty.terminate()
@@ -89,6 +105,7 @@ final class ScreenshotTests: XCTestCase {
             let map = app.descendants(matching: .any)["RadialMap"]
             XCTAssertTrue(map.waitForExistence(timeout: 30), "the map should appear after scanning")
             sleep(1)
+            reportGeometry(app, "\(mode) map")
             save(window.screenshot(), "\(mode)-2-map")
 
             // Hover the largest folder, just above the centre disc.

@@ -179,6 +179,9 @@ jobs:
             -only-testing:FilelightUITests test 2>&1 \
             | python3 Tools/ci/annotate.py "UI tests ${{ matrix.runner }}" || status=$?
           kill "$sampler" 2> /dev/null || true
+          # The window frames the app saved, next to ScreenshotTests' geometry notices.
+          frames=$(defaults read io.github.clover0442.filelight 2> /dev/null | grep -i 'frame' | tr '\n' ' ' || true)
+          echo "::notice title=Saved window frames ${{ matrix.runner }}::${frames:-none}"
           exit "$status"
 
       - name: Export screenshots

@@ -259,4 +259,21 @@ struct AppModelTests {
         let tiny = CGRect(x: 0, y: 0, width: 800, height: 300)
         #expect(FilelightApp.defaultWindowSize(visibleFrame: tiny) == CGSize(width: 860, height: 360))
     }
+
+    @Test func windowFitterKeepsTheWindowOnScreen() {
+        typealias Fitter = WindowFitter.FitterView
+        let visible = CGRect(x: 0, y: 70, width: 1024, height: 668)
+        // Wider than the screen and below the Dock: shrunk and moved up.
+        #expect(Fitter.fitted(CGRect(x: 0, y: 25, width: 1227, height: 633), in: visible,
+                              minimum: CGSize(width: 860, height: 400))
+                == CGRect(x: 0, y: 70, width: 1024, height: 633))
+        // Off the right edge only: moved back, not shrunk.
+        #expect(Fitter.fitted(CGRect(x: 400, y: 100, width: 800, height: 500), in: visible, minimum: .zero)
+                == CGRect(x: 224, y: 100, width: 800, height: 500))
+        // Already on screen: left alone.
+        #expect(Fitter.fitted(CGRect(x: 100, y: 100, width: 800, height: 500), in: visible, minimum: .zero) == nil)
+        // The window's minimum size can't fit: left alone rather than fighting its layout.
+        #expect(Fitter.fitted(CGRect(x: 0, y: 70, width: 1227, height: 633), in: visible,
+                              minimum: CGSize(width: 1100, height: 400)) == nil)
+    }
 }
