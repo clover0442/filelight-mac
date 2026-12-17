@@ -26,8 +26,10 @@ permissions:
 
 jobs:
   release:
-    name: Release (Apple silicon)
-    runs-on: macos-26
+    name: Release (Universal)
+    # Built on Intel: GitHub's Apple silicon runners are often unavailable (jobs dropped as "not
+    # acquired"), while macos-26-intel has the same Xcode and builds both architectures.
+    runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
