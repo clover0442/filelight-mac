@@ -134,3 +134,12 @@ documentation and the runner images.
 - **Apple silicon runner capacity.** `macos-26` and `macos-15` jobs often wait 10 minutes or
   more for a runner, and some were dropped as "not acquired by Runner". Re-running the failed
   jobs has always worked so far.
+- **Window wider than a small screen on macOS 26.** On the 1024 by 768 runner display the
+  window opened 1186 points wide, with the inspector off-screen. The window fitter's trace
+  (`log stream --predicate 'category == "window"' --level debug`) showed SwiftUI setting that
+  as the window's minimum: the sidebar (238), then the map column's minimum, which AppKit
+  computes as 420 plus the 238-point strip running under the floating sidebar, then the
+  inspector (290). SwiftUI reports that strip as 0 points of safe area, so the map column
+  measures the sidebar instead and takes its width off its own minimum on macOS 26
+  (`DetailView.minimumWidth`). The minimum is now 956 points and the window opens at
+  984 by 634; macOS 14 and 15 count the sidebar once and are unchanged (862 points).
