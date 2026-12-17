@@ -2,7 +2,9 @@
 # SPDX-FileCopyrightText: 2026 Annulus contributors
 #
 # Builds a Universal release, signs it, packages a DMG and a zip, and creates a draft GitHub
-# release when a tag like v1.0.0 or v1.0.0-alpha.1 is pushed.
+# release when a tag like v1.0.0 or v1.0.0-alpha.1 is pushed. A push to a working branch that
+# changes this workflow, the release notes or project.yml runs the same steps without
+# publishing, and keeps the DMG as a workflow artifact.
 #
 # Signing: releases are not notarised. With the secrets SIGNING_CERTIFICATE_P12 (base64 of a
 # .p12 holding a self-signed code-signing certificate) and SIGNING_CERTIFICATE_PASSWORD set,
@@ -14,6 +16,9 @@ name: Release
 on:
   push:
     tags: ["v*"]
+    branches: ["claude/**"]
+    # GitHub ignores path filters for tag pushes, so every tag still builds.
+    paths: [".github/workflows/release.yml", "docs/release-notes/**", "project.yml"]
   workflow_dispatch:
 
 permissions:
@@ -21,6 +26,7 @@ permissions:
 
 jobs:
   release:
+    name: Release (Apple silicon)
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -37,15 +43,34 @@ jobs:
         id: version
         shell: bash
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then version="${GITHUB_REF#refs/tags/v}"; else version="0.0.0-dev.$GITHUB_RUN_NUMBER"; fi
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF#refs/tags/v}"
+          else
+            base=$(sed -n 's/^ *MARKETING_VERSION: *"\(.*\)"/\1/p' project.yml)
+            version="${base:-0.0.0}-dev.$GITHUB_RUN_NUMBER"
+          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Build
         shell: bash
+        env:
+          XCODEGEN_VERSION: "2.49.0"
         run: |
-          set -o pipefail
-          brew install xcodegen
-          xcodegen generate --spec project.yml
+          set -euo pipefail
+          # XcodeGen's own release build, as in ci.yml; Homebrew is the fallback.
+          zip="$RUNNER_TEMP/xcodegen.zip"
+          dir="$RUNNER_TEMP/xcodegen"
+          if curl -fsSL --retry 4 -o "$zip" \
+               "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip" \
+             && ditto -x -k "$zip" "$dir" \
+             && "$dir/xcodegen/bin/xcodegen" --version; then
+            xcodegen="$dir/xcodegen/bin/xcodegen"
+          else
+            echo "::warning title=XcodeGen::The $XCODEGEN_VERSION release did not download or run here; installing it with Homebrew"
+            brew install xcodegen
+            xcodegen=xcodegen
+          fi
+          "$xcodegen" generate --spec project.yml
           xcodebuild -project Annulus.xcodeproj -scheme Annulus -configuration Release \
             -destination 'generic/platform=macOS' -derivedDataPath build/DerivedData \
             MARKETING_VERSION="${{ steps.version.outputs.version }}" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
@@ -109,9 +134,11 @@ jobs:
           gh release create "$GITHUB_REF_NAME" "${args[@]}" \
             "dist/Annulus-$version.dmg" "dist/Annulus-$version.zip" "dist/Annulus-$version.sha256"
 
-      - name: Keep the build (manual runs)
+      - name: Keep the build (untagged runs)
         if: "!startsWith(github.ref, 'refs/tags/v')"
         uses: actions/upload-artifact@v4
         with:
           name: Annulus-${{ steps.version.outputs.version }}
-          path: dist/*.dmg
+          path: |
+            dist/*.dmg
+            dist/*.sha256
