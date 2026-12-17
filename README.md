@@ -6,7 +6,9 @@ looking at. It is a native macOS port of [KDE's Filelight](https://apps.kde.org/
 rewritten in Swift and SwiftUI, under its own name so it isn't mistaken for KDE's app. It is not
 affiliated with KDE (see [NOTICE.md](NOTICE.md)).
 
-> **Status:** in development. There is no release yet; build from source.
+> **Status:** alpha. Test builds are on the
+> [Releases](https://github.com/clover0442/filelight-mac/releases) page; each one's notes say
+> what hasn't been tested yet. You can also build from source.
 
 ## Requirements
 
@@ -56,8 +58,9 @@ from apps you run yourself. Without Full Disk Access those folders are skipped a
 lists them as "couldn't be read". To grant it, open **System Settings › Privacy & Security ›
 Full Disk Access**, turn on Annulus, and rescan. Annulus offers a shortcut to that pane.
 
-Builds made with `make build` are signed ad hoc, and macOS ties Full Disk Access to that
-signature, so you need to grant access again after each rebuild.
+Builds made with `make build`, and the alpha releases so far, are signed ad hoc. macOS ties
+Full Disk Access to that signature, so you need to grant access again after each rebuild or
+update.
 
 ## Using it
 

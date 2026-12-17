@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 # SPDX-FileCopyrightText: 2026 Annulus contributors
 #
-# Builds a Universal release, signs it, packages a DMG and a zip, and publishes a GitHub
-# release when a tag like v0.1.0 is pushed.
+# Builds a Universal release, signs it, packages a DMG and a zip, and creates a draft GitHub
+# release when a tag like v1.0.0 or v1.0.0-alpha.1 is pushed.
 #
 # Signing: releases are not notarised. With the secrets SIGNING_CERTIFICATE_P12 (base64 of a
 # .p12 holding a self-signed code-signing certificate) and SIGNING_CERTIFICATE_PASSWORD set,
@@ -96,8 +96,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="${{ steps.version.outputs.version }}"
-          gh release create "$GITHUB_REF_NAME" --draft --title "Annulus $version" \
-            --notes "Not notarised: see the README for how to open it the first time." \
+          # A draft, so it is checked before anyone can download it. Versions with a suffix
+          # (1.0.0-alpha.1) are marked as pre-releases. Notes come from docs/release-notes.
+          args=(--draft --title "Annulus $version")
+          if [[ "$version" == *-* ]]; then args+=(--prerelease); fi
+          notes="docs/release-notes/$version.md"
+          if [ -f "$notes" ]; then
+            args+=(--notes-file "$notes")
+          else
+            args+=(--notes "Not notarised: see the README for how to open it the first time.")
+          fi
+          gh release create "$GITHUB_REF_NAME" "${args[@]}" \
             "dist/Annulus-$version.dmg" "dist/Annulus-$version.zip" "dist/Annulus-$version.sha256"
 
       - name: Keep the build (manual runs)
