@@ -16,7 +16,7 @@ struct FilelightApp: App {
         WindowGroup(id: Self.mainWindowID) {
             ContentView()
         }
-        .defaultSize(width: 1120, height: 740)
+        .defaultSize(Self.defaultWindowSize(visibleFrame: (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame))
         .commands {
             SidebarCommands()
             ToolbarCommands()
@@ -26,6 +26,18 @@ struct FilelightApp: App {
         Settings {
             SettingsView()
         }
+    }
+
+    /// The main window's first size: 1120 by 740 points, or less so it fits the screen. macOS 26
+    /// did not shrink a default size that was too big: on a 1024 by 768 display the inspector
+    /// opened past the screen's right edge. Never below what the three columns need.
+    static func defaultWindowSize(visibleFrame: CGRect?) -> CGSize {
+        let preferred = CGSize(width: 1120, height: 740)
+        guard let visible = visibleFrame else { return preferred }
+        let margin: CGFloat = 40
+        let columns: CGFloat = 190 + 420 + 250 // sidebar, map and inspector minimum widths
+        return CGSize(width: max(min(preferred.width, visible.width - margin), columns),
+                      height: max(min(preferred.height, visible.height - margin), 360))
     }
 }
 

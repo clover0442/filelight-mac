@@ -248,4 +248,15 @@ struct AppModelTests {
         first.confirmPermanentDeletion()
         #expect(second.tree?.node(atPath: fixture.path + "/alpha/one.bin") == nil)
     }
+
+    @Test func defaultWindowFitsTheScreen() {
+        // The 1024 by 768 display of the macOS 26 CI runner, below the menu bar and above the Dock.
+        let small = CGRect(x: 0, y: 70, width: 1024, height: 668)
+        #expect(FilelightApp.defaultWindowSize(visibleFrame: small) == CGSize(width: 984, height: 628))
+        let large = CGRect(x: 0, y: 0, width: 1728, height: 1079)
+        #expect(FilelightApp.defaultWindowSize(visibleFrame: large) == CGSize(width: 1120, height: 740))
+        #expect(FilelightApp.defaultWindowSize(visibleFrame: nil) == CGSize(width: 1120, height: 740))
+        let tiny = CGRect(x: 0, y: 0, width: 800, height: 300)
+        #expect(FilelightApp.defaultWindowSize(visibleFrame: tiny) == CGSize(width: 860, height: 360))
+    }
 }
