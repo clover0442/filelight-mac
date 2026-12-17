@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Filelight for macOS contributors
 
 import AppKit
+import os
 import SwiftUI
 
 /// Keeps the window inside its screen's visible area when the app, not the person, sizes it. On
@@ -12,30 +13,101 @@ struct WindowFitter: NSViewRepresentable {
     func updateNSView(_ nsView: FitterView, context: Context) {}
 
     final class FitterView: NSView {
+        private static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Filelight", category: "window")
+        /// Corrections close together mean the layout keeps growing the window back; past this
+        /// many the fitter stops rather than fight it.
+        private static let correctionLimit = 4
+        private var isFitScheduled = false
+        private var corrections: [Date] = []
+        private var traces = 0
+
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             NotificationCenter.default.removeObserver(self, name: NSWindow.didResizeNotification, object: nil)
             guard let window else { return }
             NotificationCenter.default.addObserver(self, selector: #selector(windowDidResize(_:)),
                                                    name: NSWindow.didResizeNotification, object: window)
-            Task { @MainActor [weak self] in self?.fit() }
+            scheduleFit("appeared")
         }
 
         @objc private func windowDidResize(_ notification: Notification) {
-            fit()
+            scheduleFit("resized")
         }
 
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
         override func isAccessibilityElement() -> Bool { false }
 
-        private func fit() {
+        /// Fits once the layout pass that moved the window has finished: a frame set from inside
+        /// that pass can be replaced when the split view completes its own change.
+        private func scheduleFit(_ reason: String) {
+            guard !isFitScheduled else { return }
+            isFitScheduled = true
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                isFitScheduled = false
+                fit(reason)
+            }
+        }
+
+        private func fit(_ reason: String) {
+            guard let window else { return }
+            let visible = (window.screen ?? NSScreen.main)?.visibleFrame
+            let target = visible.flatMap { Self.fitted(window.frame, in: $0, minimum: window.minSize) }
+            trace(reason, window: window, visible: visible, target: target)
             // Sizes the person chose (a live resize) and full screen are left alone.
-            guard let window, !window.inLiveResize, !window.styleMask.contains(.fullScreen),
-                  let visible = (window.screen ?? NSScreen.main)?.visibleFrame,
-                  let target = Self.fitted(window.frame, in: visible, minimum: window.minSize),
-                  target != window.frame else { return }
+            guard !window.inLiveResize, !window.styleMask.contains(.fullScreen),
+                  let target, target != window.frame else { return }
+            let now = Date()
+            corrections = corrections.filter { now.timeIntervalSince($0) < 2 } + [now]
+            guard corrections.count <= Self.correctionLimit else {
+                Self.log.notice("Window still off-screen after \(Self.correctionLimit) corrections; leaving it")
+                return
+            }
             window.setFrame(target, display: true, animate: false)
+        }
+
+        /// What the window, its limits and its split views looked like, for diagnosing windows that
+        /// open off-screen (`log stream --predicate 'category == "window"' --level debug`).
+        private func trace(_ reason: String, window: NSWindow, visible: CGRect?, target: CGRect?) {
+            guard traces < 40 else { return }
+            traces += 1
+            let frame = String(describing: window.frame), minimum = String(describing: window.minSize)
+            let contentMinimum = String(describing: window.contentMinSize)
+            let screen = visible.map { String(describing: $0) } ?? "none"
+            let fitted = target.map { String(describing: $0) } ?? "none"
+            let live = window.inLiveResize
+            let message = "\(reason): frame \(frame) min \(minimum) contentMin \(contentMinimum) visible \(screen) "
+                + "live \(live) fitted \(fitted)"
+            Self.log.debug("\(message, privacy: .public)")
+            let splits = Self.splitDescriptions(window)
+            Self.log.debug("split views: \(splits, privacy: .public)")
+        }
+
+        private static func splitDescriptions(_ window: NSWindow) -> String {
+            var lines: [String] = []
+            var controllers: [NSViewController] = window.contentViewController.map { [$0] } ?? []
+            while let controller = controllers.popLast() {
+                if let split = controller as? NSSplitViewController {
+                    let items = split.splitViewItems.map { item in
+                        "[behavior \(item.behavior.rawValue) collapse \(item.collapseBehavior.rawValue) "
+                            + "collapsed \(item.isCollapsed) min \(item.minimumThickness) max \(item.maximumThickness) "
+                            + "hold \(item.holdingPriority.rawValue) width \(item.viewController.view.frame.width)]"
+                    }
+                    lines.append("\(type(of: split)) \(items.joined(separator: " "))")
+                }
+                controllers.append(contentsOf: controller.children)
+            }
+            var views: [NSView] = window.contentView.map { [$0] } ?? []
+            while let view = views.popLast() {
+                if let split = view as? NSSplitView {
+                    let widths = split.arrangedSubviews.map { "\($0.frame.width)" }.joined(separator: ", ")
+                    lines.append("\(type(of: split)) vertical \(split.isVertical) widths [\(widths)] "
+                        + "fitting \(split.fittingSize.width)")
+                }
+                views.append(contentsOf: view.subviews)
+            }
+            return lines.isEmpty ? "none" : lines.joined(separator: "; ")
         }
 
         /// `frame` moved and shrunk to lie inside `visible`, or nil when it already does or when

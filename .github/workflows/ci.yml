@@ -172,16 +172,28 @@ jobs:
           # Samples the app while the tests drive it, in case its main thread hangs.
           Tools/ci/sample_app.sh Filelight build/samples &
           sampler=$!
+          # The window fitter's trace (App/Views/WindowFitter.swift).
+          mkdir -p build
+          log stream --level debug --style compact \
+            --predicate 'subsystem == "io.github.clover0442.filelight" AND category == "window"' \
+            > build/window.log 2>&1 &
+          logger=$!
           status=0
           xcodebuild -project Filelight.xcodeproj -scheme Filelight -configuration Debug \
             -destination 'platform=macOS' -derivedDataPath build/DerivedData \
             -resultBundlePath build/UITests.xcresult \
             -only-testing:FilelightUITests test 2>&1 \
             | python3 Tools/ci/annotate.py "UI tests ${{ matrix.runner }}" || status=$?
-          kill "$sampler" 2> /dev/null || true
+          kill "$sampler" "$logger" 2> /dev/null || true
           # The window frames the app saved, next to ScreenshotTests' geometry notices.
           frames=$(defaults read io.github.clover0442.filelight 2> /dev/null | grep -i 'frame' | tr '\n' ' ' || true)
           echo "::notice title=Saved window frames ${{ matrix.runner }}::${frames:-none}"
+          echo "::group::Saved preferences"
+          defaults read io.github.clover0442.filelight 2> /dev/null || true
+          echo "::endgroup::"
+          echo "::group::Window fitter trace"
+          cat build/window.log || true
+          echo "::endgroup::"
           exit "$status"
 
       - name: Export screenshots
