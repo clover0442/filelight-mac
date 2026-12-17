@@ -65,6 +65,10 @@ jobs:
           - name: macOS 26 (Intel)
             runner: macos-26-intel
             app: true
+            # XCUITest hangs on this image inside AppKit's menu inspection, waiting on
+            # iconservicesagent, even when the IconServices probe gets an answer (docs/spikes.md,
+            # CI notes). macos-15-intel runs the UI tests on Intel instead.
+            ui: false
           - name: macOS 15 (Apple silicon)
             runner: macos-15
             app: true
@@ -155,7 +159,10 @@ jobs:
         if: steps.xcode.outputs.app == 'true'
         shell: bash
         run: |
-          if Tools/ci/check_icon_services.sh "IconServices ${{ matrix.runner }}"; then
+          if [ "${{ matrix.ui }}" = "false" ]; then
+            echo "::notice title=UI tests ${{ matrix.runner }}::Not run on this runner image (see the matrix in ci.yml)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          elif Tools/ci/check_icon_services.sh "IconServices ${{ matrix.runner }}"; then
             echo "ok=true" >> "$GITHUB_OUTPUT"
           else
             echo "ok=false" >> "$GITHUB_OUTPUT"

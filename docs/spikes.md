@@ -149,7 +149,11 @@ documentation and the runner images.
   in 4 minutes, and `launchctl kickstart -k` on the agent then blocked for over 20 minutes. The same tests pass in 21 s on
   `macos-26` (Apple silicon), so this is a runner image defect, not the app. CI now probes
   IconServices first (`Tools/ci/check_icon_services.sh`) and skips the UI tests, with a warning,
-  where it does not answer. Release build and unit tests still run there.
+  where it does not answer. Release build and unit tests still run there. Later the probe began
+  getting answers there (in 27 s, then 3 s), yet the UI tests hung exactly as before, with the
+  main thread in `-[NSMenu(Accessibility) _openForInspection:]`. A direct icon request is not
+  the call that hangs, so the UI tests are now switched off for `macos-26-intel` in the CI
+  matrix; `macos-15-intel` covers Intel. The probe stays for the other runners, with a 10 s limit.
 - **SwiftUI Canvas aborted on `macos-15-intel`.** The empty state rendered, but the app
   crashed as soon as the map appeared: SwiftUI's Canvas draws through RenderBox, RenderBox
   loads a precompiled Metal shader archive, and Metal hit an assertion
