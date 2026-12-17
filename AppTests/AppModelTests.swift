@@ -260,6 +260,16 @@ struct AppModelTests {
         #expect(FilelightApp.defaultWindowSize(visibleFrame: tiny) == CGSize(width: 860, height: 360))
     }
 
+    @Test func detailColumnDoesNotCountTheSidebarTwice() {
+        #expect(DetailView.minimumWidth(sidebarOverlap: 0) == 420)
+        if #available(macOS 26, *) {
+            #expect(DetailView.minimumWidth(sidebarOverlap: 238) == 182)
+            #expect(DetailView.minimumWidth(sidebarOverlap: 500) == 0)
+        } else {
+            #expect(DetailView.minimumWidth(sidebarOverlap: 238) == 420)
+        }
+    }
+
     @Test func windowFitterKeepsTheWindowOnScreen() {
         typealias Fitter = WindowFitter.FitterView
         let visible = CGRect(x: 0, y: 70, width: 1024, height: 668)

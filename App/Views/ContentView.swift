@@ -89,6 +89,8 @@ struct ContentView: View {
 /// The middle column: empty, scanning, failed or the map.
 struct DetailView: View {
     let model: AppModel
+    /// How far the column runs under the sidebar: from macOS 26 the sidebar floats over it.
+    @State private var sidebarOverlap: CGFloat = 0
 
     var body: some View {
         @Bindable var model = model
@@ -104,13 +106,31 @@ struct DetailView: View {
                 MapContainer(model: model)
             }
         }
-        .frame(minWidth: 420, minHeight: 360)
+        .frame(minWidth: Self.minimumWidth(sidebarOverlap: sidebarOverlap), minHeight: 360)
+        .background {
+            GeometryReader { proxy in
+                Color.clear
+                    .onAppear { sidebarOverlap = proxy.safeAreaInsets.leading }
+                    .onChange(of: proxy.safeAreaInsets.leading) { _, inset in sidebarOverlap = inset }
+            }
+            .ignoresSafeArea()
+        }
         // Dropping a folder on the window scans it (upstream DropperItem).
         .dropDestination(for: URL.self) { urls, _ in
             guard let folder = urls.first(where: { $0.isFileURL && SidebarView.isFolder($0) }) else { return false }
             model.open(folder)
             return true
         }
+    }
+}
+
+extension DetailView {
+    /// The column's own minimum width, leaving the map at least 420 points. On macOS 26 the part
+    /// of the column under the sidebar counts toward the window's minimum width a second time
+    /// (238 + 420 + 238 + 290 = 1186 points on a 1024-point screen), so it comes off here.
+    static func minimumWidth(sidebarOverlap: CGFloat) -> CGFloat {
+        if #available(macOS 26, *) { return max(420 - sidebarOverlap, 0) }
+        return 420
     }
 }
 

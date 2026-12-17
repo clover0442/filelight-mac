@@ -19,6 +19,7 @@ struct WindowFitter: NSViewRepresentable {
         private static let correctionLimit = 4
         private var isFitScheduled = false
         private var corrections: [Date] = []
+        private var blockedRetries = 0
         private var traces = 0
 
         override func viewDidMoveToWindow() {
@@ -28,6 +29,11 @@ struct WindowFitter: NSViewRepresentable {
             NotificationCenter.default.addObserver(self, selector: #selector(windowDidResize(_:)),
                                                    name: NSWindow.didResizeNotification, object: window)
             scheduleFit("appeared")
+            // Once more after the first layouts, which can still change the window's minimum size.
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(2))
+                self?.fit("settled")
+            }
         }
 
         @objc private func windowDidResize(_ notification: Notification) {
@@ -40,10 +46,11 @@ struct WindowFitter: NSViewRepresentable {
 
         /// Fits once the layout pass that moved the window has finished: a frame set from inside
         /// that pass can be replaced when the split view completes its own change.
-        private func scheduleFit(_ reason: String) {
+        private func scheduleFit(_ reason: String, after delay: Duration = .zero) {
             guard !isFitScheduled else { return }
             isFitScheduled = true
             Task { @MainActor [weak self] in
+                if delay > .zero { try? await Task.sleep(for: delay) }
                 guard let self else { return }
                 isFitScheduled = false
                 fit(reason)
@@ -57,7 +64,18 @@ struct WindowFitter: NSViewRepresentable {
             trace(reason, window: window, visible: visible, target: target)
             // Sizes the person chose (a live resize) and full screen are left alone.
             guard !window.inLiveResize, !window.styleMask.contains(.fullScreen),
-                  let target, target != window.frame else { return }
+                  let visible, !visible.contains(window.frame) else { return }
+            guard let target else {
+                // The minimum size doesn't fit the screen, yet: SwiftUI lowers it a layout or two
+                // after the window opens (see DetailView.minimumWidth), without resizing the window.
+                if blockedRetries < 8 {
+                    blockedRetries += 1
+                    scheduleFit("waited for the minimum", after: .milliseconds(250))
+                }
+                return
+            }
+            blockedRetries = 0
+            guard target != window.frame else { return }
             let now = Date()
             corrections = corrections.filter { now.timeIntervalSince($0) < 2 } + [now]
             guard corrections.count <= Self.correctionLimit else {
@@ -101,7 +119,8 @@ struct WindowFitter: NSViewRepresentable {
             var views: [NSView] = window.contentView.map { [$0] } ?? []
             while let view = views.popLast() {
                 if let split = view as? NSSplitView {
-                    let widths = split.arrangedSubviews.map { "\($0.frame.width)" }.joined(separator: ", ")
+                    let widths = split.arrangedSubviews.map { "\($0.frame.width) inset \($0.safeAreaInsets.left)" }
+                        .joined(separator: ", ")
                     lines.append("\(type(of: split)) vertical \(split.isVertical) widths [\(widths)] "
                         + "fitting \(split.fittingSize.width)")
                 }
