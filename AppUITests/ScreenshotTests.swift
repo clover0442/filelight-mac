@@ -56,7 +56,6 @@ final class ScreenshotTests: XCTestCase {
         try Data(repeating: 0xA5, count: size).write(to: url)
     }
 
-    @MainActor
     /// Reports the window's and columns' frames next to the screen's, as a GitHub notice (the
     /// line passes through xcodebuild's output), to check that the window fits each runner's
     /// display. XCUITest frames have a top-left origin; NSScreen's have a bottom-left one.
@@ -71,6 +70,7 @@ final class ScreenshotTests: XCTestCase {
               + "map \(frame("RadialMap")); contents \(frame("ContentsList"))")
     }
 
+    @MainActor
     private func save(_ screenshot: XCUIScreenshot, _ name: String) {
         let attachment = XCTAttachment(screenshot: screenshot)
         attachment.name = name
