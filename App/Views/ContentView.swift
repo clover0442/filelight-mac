@@ -9,6 +9,9 @@ import UniformTypeIdentifiers
 /// One window: places on the left, the map in the middle, the inspector on the right.
 struct ContentView: View {
     @State private var model = AppModel()
+    /// The sidebar's width, which the map column's minimum allows for on macOS 26. Starts at the
+    /// sidebar's ideal width, so the first layout doesn't already ask for too wide a window.
+    @State private var sidebarWidth: CGFloat = 230
     @Environment(\.openWindow) private var openWindow
     @Environment(\.controlActiveState) private var activeState
 
@@ -16,9 +19,17 @@ struct ContentView: View {
         @Bindable var model = model
         NavigationSplitView {
             SidebarView(model: model, isChoosingFolder: $model.isChoosingFolder)
+                .background {
+                    GeometryReader { proxy in
+                        Color.clear
+                            .onAppear { sidebarWidth = proxy.size.width }
+                            .onChange(of: proxy.size.width) { _, width in sidebarWidth = width }
+                            .onDisappear { sidebarWidth = 0 }
+                    }
+                }
                 .navigationSplitViewColumnWidth(min: 190, ideal: 230, max: 340)
         } detail: {
-            DetailView(model: model)
+            DetailView(model: model, sidebarOverlap: sidebarWidth)
                 .inspector(isPresented: $model.isInspectorPresented) {
                     InspectorView(model: model)
                         .inspectorColumnWidth(min: 250, ideal: 290, max: 440)
@@ -90,7 +101,7 @@ struct ContentView: View {
 struct DetailView: View {
     let model: AppModel
     /// How far the column runs under the sidebar: from macOS 26 the sidebar floats over it.
-    @State private var sidebarOverlap: CGFloat = 0
+    let sidebarOverlap: CGFloat
 
     var body: some View {
         @Bindable var model = model
@@ -107,13 +118,10 @@ struct DetailView: View {
             }
         }
         .frame(minWidth: Self.minimumWidth(sidebarOverlap: sidebarOverlap), minHeight: 360)
-        .background {
-            GeometryReader { proxy in
-                Color.clear
-                    .onAppear { sidebarOverlap = proxy.safeAreaInsets.leading }
-                    .onChange(of: proxy.safeAreaInsets.leading) { _, inset in sidebarOverlap = inset }
-            }
-            .ignoresSafeArea()
+        .onChange(of: sidebarOverlap, initial: true) { _, overlap in
+            let minimum = Self.minimumWidth(sidebarOverlap: overlap)
+            WindowFitter.log.debug(
+                "map column minimum \(minimum, privacy: .public), sidebar \(overlap, privacy: .public)")
         }
         // Dropping a folder on the window scans it (upstream DropperItem).
         .dropDestination(for: URL.self) { urls, _ in
@@ -125,9 +133,10 @@ struct DetailView: View {
 }
 
 extension DetailView {
-    /// The column's own minimum width, leaving the map at least 420 points. On macOS 26 the part
-    /// of the column under the sidebar counts toward the window's minimum width a second time
-    /// (238 + 420 + 238 + 290 = 1186 points on a 1024-point screen), so it comes off here.
+    /// The column's own minimum width, leaving the map at least 420 points. On macOS 26 the column
+    /// runs under the sidebar, and AppKit adds that strip to the column's minimum while also
+    /// counting the sidebar itself (238 + 420 + 238 + 290 = 1186 points, wider than a 1024-point
+    /// screen). SwiftUI doesn't report the strip as safe area, so the sidebar's width stands in.
     static func minimumWidth(sidebarOverlap: CGFloat) -> CGFloat {
         if #available(macOS 26, *) { return max(420 - sidebarOverlap, 0) }
         return 420

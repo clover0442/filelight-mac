@@ -9,11 +9,14 @@ import SwiftUI
 /// the 1024 by 768 display of the macOS 26 CI runner the window opened wider than the screen,
 /// with the whole inspector past the right edge; macOS 15 shrank the same window to fit.
 struct WindowFitter: NSViewRepresentable {
+    /// Window sizing decisions, for `log stream --predicate 'category == "window"' --level debug`.
+    static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Filelight", category: "window")
+
     func makeNSView(context: Context) -> FitterView { FitterView() }
     func updateNSView(_ nsView: FitterView, context: Context) {}
 
     final class FitterView: NSView {
-        private static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Filelight", category: "window")
+        private static var log: Logger { WindowFitter.log }
         /// Corrections close together mean the layout keeps growing the window back; past this
         /// many the fitter stops rather than fight it.
         private static let correctionLimit = 4
