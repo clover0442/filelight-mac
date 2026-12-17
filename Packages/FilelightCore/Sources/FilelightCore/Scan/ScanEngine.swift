@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2003-2004 Max Howell <max.howell@methylblue.com>
 // SPDX-FileCopyrightText: 2008-2009 Martin Sandsmark <martin.sandsmark@kde.org>
 // SPDX-FileCopyrightText: 2022 Harald Sitter <sitter@kde.org>
-// SPDX-FileCopyrightText: 2026 Filelight for macOS contributors
+// SPDX-FileCopyrightText: 2026 Annulus contributors
 //
 // SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 //
@@ -184,7 +184,7 @@ public final class ScanOperation: @unchecked Sendable {
                 if isLast { finish() }
             }
             thread.qualityOfService = .userInitiated
-            thread.name = "Filelight scan worker \(worker.id)"
+            thread.name = "Scan worker \(worker.id)"
             thread.start()
         }
     }

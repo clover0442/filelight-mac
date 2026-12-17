@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
-// SPDX-FileCopyrightText: 2026 Filelight for macOS contributors
+// SPDX-FileCopyrightText: 2026 Annulus contributors
 
 import AppKit
 import SwiftUI
@@ -21,7 +21,7 @@ struct FullDiskAccessView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(status == .granted ? "Full Disk Access Is On" : "Allow Full Disk Access")
                         .font(.title2.weight(.semibold))
-                    Text("macOS protects some folders, such as Mail, Messages, Safari and other apps’ data, even from apps you run yourself. Without Full Disk Access, Filelight skips them and the sizes it shows are smaller than the space actually used.")
+                    Text("macOS protects some folders, such as Mail, Messages, Safari and other apps’ data, even from apps you run yourself. Without Full Disk Access, Annulus skips them and the sizes it shows are smaller than the space actually used.")
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -29,11 +29,11 @@ struct FullDiskAccessView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("To allow it:").font(.headline)
                     Text("1. Click Open Privacy & Security.")
-                    Text("2. Turn on Filelight in the Full Disk Access list. If it isn’t listed, click +, then choose Filelight in Applications.")
-                    Text("3. Come back to Filelight and rescan.")
+                    Text("2. Turn on Annulus in the Full Disk Access list. If it isn’t listed, click +, then choose Annulus in Applications.")
+                    Text("3. Come back to Annulus and rescan.")
                 }
                 .fixedSize(horizontal: false, vertical: true)
-                Text("Filelight only reads file sizes and names. It never reads file contents or sends anything anywhere.")
+                Text("Annulus only reads file sizes and names. It never reads file contents or sends anything anywhere.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

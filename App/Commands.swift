@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
-// SPDX-FileCopyrightText: 2026 Filelight for macOS contributors
+// SPDX-FileCopyrightText: 2026 Annulus contributors
 
 import AppKit
 import FilelightCore
@@ -11,7 +11,7 @@ extension FocusedValues {
 }
 
 /// Menu bar commands (upstream GlobalMenu.qml and its actions).
-struct FilelightCommands: Commands {
+struct AnnulusCommands: Commands {
     @FocusedValue(\.appModel) private var model
     private let preferences = Preferences.shared
 
@@ -105,7 +105,7 @@ struct FilelightCommands: Commands {
         }
 
         CommandGroup(replacing: .help) {
-            Button("Filelight Help") {
+            Button("Annulus Help") {
                 NSWorkspace.shared.open(URL(string: "https://github.com/clover0442/filelight-mac#readme")!)
             }
         }

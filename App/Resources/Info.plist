@@ -6,7 +6,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Filelight</string>
+	<string>Annulus</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -60,7 +60,7 @@
 			<key>NSMessage</key>
 			<string>viewDiskUsage</string>
 			<key>NSPortName</key>
-			<string>Filelight</string>
+			<string>Annulus</string>
 			<key>NSRequiredContext</key>
 			<dict/>
 			<key>NSSendFileTypes</key>
@@ -70,14 +70,14 @@
 		</dict>
 	</array>
 	<key>NSDesktopFolderUsageDescription</key>
-	<string>Filelight measures the files on your Desktop to show how much space they use.</string>
+	<string>Annulus measures the files on your Desktop to show how much space they use.</string>
 	<key>NSDocumentsFolderUsageDescription</key>
-	<string>Filelight measures the files in Documents to show how much space they use.</string>
+	<string>Annulus measures the files in Documents to show how much space they use.</string>
 	<key>NSDownloadsFolderUsageDescription</key>
-	<string>Filelight measures the files in Downloads to show how much space they use.</string>
+	<string>Annulus measures the files in Downloads to show how much space they use.</string>
 	<key>NSRemovableVolumesUsageDescription</key>
-	<string>Filelight measures the files on removable volumes to show how much space they use.</string>
+	<string>Annulus measures the files on removable volumes to show how much space they use.</string>
 	<key>NSNetworkVolumesUsageDescription</key>
-	<string>Filelight measures the files on network volumes to show how much space they use.</string>
+	<string>Annulus measures the files on network volumes to show how much space they use.</string>
 </dict>
 </plist>

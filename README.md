@@ -1,9 +1,10 @@
-# Filelight for macOS
+# Annulus
 
-Filelight shows where your disk space goes, drawn as a set of concentric, segmented rings.
+Annulus shows where your disk space goes, drawn as a set of concentric, segmented rings.
 Each ring is one folder level deeper; each segment's angle is its share of the folder you are
-looking at. This is a native macOS port of [KDE's Filelight](https://apps.kde.org/filelight),
-rewritten in Swift and SwiftUI. It is not affiliated with KDE (see [NOTICE.md](NOTICE.md)).
+looking at. It is a native macOS port of [KDE's Filelight](https://apps.kde.org/filelight),
+rewritten in Swift and SwiftUI, under its own name so it isn't mistaken for KDE's app. It is not
+affiliated with KDE (see [NOTICE.md](NOTICE.md)).
 
 > **Status:** in development. There is no release yet; build from source.
 
@@ -26,18 +27,18 @@ git clone https://github.com/clover0442/filelight-mac.git
 cd filelight-mac && make build
 ```
 
-The app is written to `build/DerivedData/Build/Products/Release/Filelight.app`. Copy it to
+The app is written to `build/DerivedData/Build/Products/Release/Annulus.app`. Copy it to
 `/Applications`. `make run` builds and opens it, and `make test` runs every test suite.
-`make project` only generates `Filelight.xcodeproj`, for working in Xcode.
+`make project` only generates `Annulus.xcodeproj`, for working in Xcode.
 
 ## Installing a downloaded build
 
 Releases are not notarised, because the project has no paid Apple Developer membership.
 The first time you open a downloaded copy, macOS blocks it:
 
-1. Open Filelight once and dismiss the warning.
+1. Open Annulus once and dismiss the warning.
 2. Open **System Settings › Privacy & Security**, scroll down, and click **Open Anyway** next to
-   the message about Filelight.
+   the message about Annulus.
 3. Confirm with your password or Touch ID.
 
 On macOS 15 and later, Control-clicking the app and choosing Open no longer bypasses the
@@ -45,15 +46,15 @@ warning; use the steps above. Alternatively, remove the quarantine flag after co
 to `/Applications`:
 
 ```bash
-xattr -dr com.apple.quarantine /Applications/Filelight.app
+xattr -dr com.apple.quarantine /Applications/Annulus.app
 ```
 
 ## Full Disk Access
 
 macOS protects some folders (Mail, Safari, other apps' containers, Time Machine settings) even
-from apps you run yourself. Without Full Disk Access those folders are skipped and Filelight
+from apps you run yourself. Without Full Disk Access those folders are skipped and Annulus
 lists them as "couldn't be read". To grant it, open **System Settings › Privacy & Security ›
-Full Disk Access**, turn on Filelight, and rescan. Filelight offers a shortcut to that pane.
+Full Disk Access**, turn on Annulus, and rescan. Annulus offers a shortcut to that pane.
 
 Builds made with `make build` are signed ad hoc, and macOS ties Full Disk Access to that
 signature, so you need to grant access again after each rebuild.
@@ -72,12 +73,12 @@ signature, so you need to grant access again after each rebuild.
   an Audio Graph.
 - Make the window bigger to see more detail; add or remove rings with ⌘+ and ⌘−.
 - Drop a folder on the window or the Dock icon, use **Services › View Disk Usage Statistics**
-  in Finder, or run `open -a Filelight ~/Some/Folder`.
+  in Finder, or run `open -a Annulus ~/Some/Folder`.
 
 ## How sizes are counted
 
-Filelight counts the space files take on disk (allocated size), like `du`, so sparse files count
-only what is stored. Hard links are counted once. Like upstream Filelight, it does not count the
+Annulus counts the space files take on disk (allocated size), like `du`, so sparse files count
+only what is stored. Hard links are counted once. Like KDE's Filelight, it does not count the
 space folders themselves take, so totals can be a little below `du -sk`. iCloud files that are
 not downloaded count as zero and are never downloaded by a scan. Unmodified APFS clones (from
 Finder's Duplicate or `cp -c`) share their storage, so they are counted once, like hard links;
@@ -90,12 +91,12 @@ startup disk does not count the Data volume twice through its firmlinks.
 | Path | Contents |
 |---|---|
 | `App/` | The SwiftUI app |
-| `Packages/FilelightCore/` | Scanner, file tree, ring layout and colours; no UI, also builds on Linux |
+| `Packages/FilelightCore/` | Scanner, file tree, ring layout and colours, ported from Filelight; no UI, also builds on Linux |
 | `Tools/reference-layout/` | Upstream's layout code with Qt removed, used to generate the golden test files |
-| `project.yml` | XcodeGen spec for `Filelight.xcodeproj` |
+| `project.yml` | XcodeGen spec for `Annulus.xcodeproj` |
 | `docs/spikes.md` | Platform checks that need real hardware |
 
 ## Licence
 
 GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL, like upstream; see `LICENSES/`.
-Original Filelight by Max Howell, Martin Sandsmark, Harald Sitter and contributors.
+Based on KDE's Filelight by Max Howell, Martin Sandsmark, Harald Sitter and contributors.

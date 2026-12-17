@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
-// SPDX-FileCopyrightText: 2026 Filelight for macOS contributors
+// SPDX-FileCopyrightText: 2026 Annulus contributors
 //
 // Spike (b) in docs/spikes.md: does APFS say how much of a cloned file is its own?
 //

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
-# SPDX-FileCopyrightText: 2026 Filelight for macOS contributors
+# SPDX-FileCopyrightText: 2026 Annulus contributors
 """Copies build or test output from stdin to stdout and turns compiler errors and test failures
 into GitHub Actions annotations, so they are visible from the checks API without the log.
 

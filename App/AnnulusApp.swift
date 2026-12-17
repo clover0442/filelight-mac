@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
-// SPDX-FileCopyrightText: 2026 Filelight for macOS contributors
+// SPDX-FileCopyrightText: 2026 Annulus contributors
 
 import AppKit
 import FilelightCore
@@ -7,7 +7,7 @@ import Quartz
 import SwiftUI
 
 @main
-struct FilelightApp: App {
+struct AnnulusApp: App {
     static let mainWindowID = "main"
 
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
@@ -20,7 +20,7 @@ struct FilelightApp: App {
         .commands {
             SidebarCommands()
             ToolbarCommands()
-            FilelightCommands()
+            AnnulusCommands()
         }
 
         Settings {
@@ -68,7 +68,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DispatchQueue.main.async { NSUpdateDynamicServices() }
     }
 
-    /// Folders dropped on the Dock icon, opened with "Open With", or `open -a Filelight <folder>`.
+    /// Folders dropped on the Dock icon, opened with "Open With", or `open -a Annulus <folder>`.
     func application(_ application: NSApplication, open urls: [URL]) {
         ScanCoordinator.shared.open(urls)
     }

@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
-# SPDX-FileCopyrightText: 2026 Filelight for macOS contributors
+# SPDX-FileCopyrightText: 2026 Annulus contributors
 #
 # Checks that IconServices answers, which the UI tests need: XCUITest reads the app's
 # accessibility tree, and AppKit then builds the Apple menu's Recent Items with their icons. On

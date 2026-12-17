@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
-# SPDX-FileCopyrightText: 2026 Filelight for macOS contributors
+# SPDX-FileCopyrightText: 2026 Annulus contributors
 """Draws the app icon (concentric segmented rings on a light squircle) into the asset catalog.
 
 Usage: python3 Tools/icon/make_icon.py   (needs Pillow)

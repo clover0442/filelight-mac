@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
-// SPDX-FileCopyrightText: 2026 Filelight for macOS contributors
+// SPDX-FileCopyrightText: 2026 Annulus contributors
 
 import FilelightCore
 import SwiftUI
@@ -13,7 +13,7 @@ struct EmptyStateView: View {
         ContentUnavailableView {
             Label("Choose a Location to Scan", systemImage: "chart.pie")
         } description: {
-            Text("Filelight shows which folders take up the most space, as rings of segments.")
+            Text("Annulus shows which folders take up the most space, as rings of segments.")
         } actions: {
             VStack(spacing: 10) {
                 Button("Scan Home Folder") { model.open(path: NSHomeDirectory()) }
@@ -117,7 +117,7 @@ struct LoadFailureView: View {
         case .notAFolder:
             String(localized: "“\(name)” is a file. Choose a folder to see what it contains.")
         case .permissionDenied:
-            String(localized: "macOS doesn’t allow Filelight to read “\(name)”. Full Disk Access lets Filelight measure protected folders.")
+            String(localized: "macOS doesn’t allow Annulus to read “\(name)”. Full Disk Access lets Annulus measure protected folders.")
         case let .other(code):
             String(localized: "“\(name)” couldn’t be opened: \(String(cString: strerror(code))).")
         }

@@ -89,29 +89,29 @@ tied to the bundle ID and the certificate, though: settle the name and bundle ID
 first release, because changing either afterwards makes every user grant access again.
 
 1. In **Keychain Access › Certificate Assistant › Create a Certificate…**, name it (for example
-   "Filelight Release"), choose Identity Type **Self Signed Root** and Certificate Type **Code
+   "Annulus Release"), choose Identity Type **Self Signed Root** and Certificate Type **Code
    Signing**, and tick **Let me override defaults** to set the validity period to 3650 days. The
    default is one year, and a renewed certificate is a new identity.
 2. Build, sign and install build 1:
    `make build`, then
-   `codesign --force --options runtime --sign "Filelight Release" build/DerivedData/Build/Products/Release/Filelight.app`,
+   `codesign --force --options runtime --sign "Annulus Release" build/DerivedData/Build/Products/Release/Annulus.app`,
    and copy the app to `/Applications`.
 3. Open it, grant Full Disk Access in **System Settings › Privacy & Security › Full Disk
    Access**, and scan `~/Library/Mail` (it should have no unreadable folders).
 4. Change something small (any string), build and sign build 2 the same way, replace the copy
    in `/Applications`, open it and scan `~/Library/Mail` again.
-5. Compare `codesign -d -r- /Applications/Filelight.app` for both builds: the designated
+5. Compare `codesign -d -r- /Applications/Annulus.app` for both builds: the designated
    requirement should be the same.
 
 If build 2 still reads `~/Library/Mail` without a new grant, the certificate works. Export it for
 the release workflow:
 
 1. In Keychain Access, under **My Certificates**, Control-click the certificate (it must show
-   its private key), choose **Export**, and save `Filelight Release.p12` with a strong password.
+   its private key), choose **Export**, and save `Annulus Release.p12` with a strong password.
 2. Add it as the two repository secrets `release.yml` reads, with the GitHub CLI on the Mac:
 
 ```bash
-base64 -i "Filelight Release.p12" | gh secret set SIGNING_CERTIFICATE_P12 --repo clover0442/filelight-mac
+base64 -i "Annulus Release.p12" | gh secret set SIGNING_CERTIFICATE_P12 --repo clover0442/filelight-mac
 ```
 
 ```bash
@@ -157,7 +157,7 @@ documentation and the runner images.
   unaffected, but macOS VMs could be, so the map is now drawn with Core Graphics in an
   `NSView` (no GPU needed). Avoid other RenderBox users (Canvas, `drawingGroup`, shaders) in
   views every user sees.
-- **Hosted unit tests run the whole app.** `FilelightTests` uses the app as its test host, so a
+- **Hosted unit tests run the whole app.** `AnnulusTests` uses the app as its test host, so a
   window and the sidebar exist while the model tests run.
 - **Homebrew on the Intel runners.** Homebrew treats Intel macOS as Tier 3 and no longer
   builds bottles for it, so `brew install xcodegen` compiled XcodeGen from source: 5 to 15

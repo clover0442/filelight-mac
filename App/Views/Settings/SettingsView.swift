@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
-// SPDX-FileCopyrightText: 2026 Filelight for macOS contributors
+// SPDX-FileCopyrightText: 2026 Annulus contributors
 
 import AppKit
 import FilelightCore
@@ -48,7 +48,7 @@ struct GeneralSettings: View {
             } header: {
                 Text("Scanning")
             } footer: {
-                Text("When scanning the startup disk, Filelight never counts the Data volume twice.")
+                Text("When scanning the startup disk, Annulus never counts the Data volume twice.")
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
-// SPDX-FileCopyrightText: 2026 Filelight for macOS contributors
+// SPDX-FileCopyrightText: 2026 Annulus contributors
 
 import AppKit
 import FilelightCore
@@ -140,7 +140,7 @@ final class AppModel {
             return tree.displayName(current)
         }
         if phase == .scanning, let scanningPath { return (scanningPath as NSString).lastPathComponent }
-        return "Filelight"
+        return "Annulus"
     }
 
     var canGoBack: Bool { history.canGoBack }

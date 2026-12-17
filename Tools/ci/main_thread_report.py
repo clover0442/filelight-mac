@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
-# SPDX-FileCopyrightText: 2026 Filelight for macOS contributors
+# SPDX-FileCopyrightText: 2026 Annulus contributors
 """Summarises `sample` reports of the app's main thread as GitHub Actions notices, so a hang
 in CI can be diagnosed from the checks API without downloading logs.
 

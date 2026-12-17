@@ -5,7 +5,7 @@
 .DS_Store
 
 # Xcode project is generated from project.yml by XcodeGen (`make project`)
-/Filelight.xcodeproj/
+/Annulus.xcodeproj/
 *.xcworkspace/
 xcuserdata/
 DerivedData/

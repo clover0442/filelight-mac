@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
-# SPDX-FileCopyrightText: 2026 Filelight for macOS contributors
+# SPDX-FileCopyrightText: 2026 Annulus contributors
 """Regenerates the golden layout fixtures from the upstream reference implementation.
 
 Usage: Tools/reference-layout/generate_fixtures.py

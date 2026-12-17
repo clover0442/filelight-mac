@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
-# SPDX-FileCopyrightText: 2026 Filelight for macOS contributors
+# SPDX-FileCopyrightText: 2026 Annulus contributors
 
 name: CI
 
@@ -135,7 +135,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          xcodebuild -project Filelight.xcodeproj -scheme Filelight -configuration Release \
+          xcodebuild -project Annulus.xcodeproj -scheme Annulus -configuration Release \
             -destination 'generic/platform=macOS' -derivedDataPath build/DerivedData build 2>&1 \
             | python3 Tools/ci/annotate.py "Release build ${{ matrix.runner }}"
           make check-archs
@@ -145,9 +145,9 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          xcodebuild -project Filelight.xcodeproj -scheme Filelight -configuration Debug \
+          xcodebuild -project Annulus.xcodeproj -scheme Annulus -configuration Debug \
             -destination 'platform=macOS' -derivedDataPath build/DerivedData \
-            -only-testing:FilelightTests test 2>&1 \
+            -only-testing:AnnulusTests test 2>&1 \
             | python3 Tools/ci/annotate.py "App tests ${{ matrix.runner }}"
 
       - name: Check that IconServices answers
@@ -170,26 +170,26 @@ jobs:
         run: |
           set -o pipefail
           # Samples the app while the tests drive it, in case its main thread hangs.
-          Tools/ci/sample_app.sh Filelight build/samples &
+          Tools/ci/sample_app.sh Annulus build/samples &
           sampler=$!
           # The window fitter's trace (App/Views/WindowFitter.swift).
           mkdir -p build
           log stream --level debug --style compact \
-            --predicate 'subsystem == "io.github.clover0442.filelight" AND category == "window"' \
+            --predicate 'subsystem == "io.github.clover0442.annulus" AND category == "window"' \
             > build/window.log 2>&1 &
           logger=$!
           status=0
-          xcodebuild -project Filelight.xcodeproj -scheme Filelight -configuration Debug \
+          xcodebuild -project Annulus.xcodeproj -scheme Annulus -configuration Debug \
             -destination 'platform=macOS' -derivedDataPath build/DerivedData \
             -resultBundlePath build/UITests.xcresult \
-            -only-testing:FilelightUITests test 2>&1 \
+            -only-testing:AnnulusUITests test 2>&1 \
             | python3 Tools/ci/annotate.py "UI tests ${{ matrix.runner }}" || status=$?
           kill "$sampler" "$logger" 2> /dev/null || true
           # The window frames the app saved, next to ScreenshotTests' geometry notices.
-          frames=$(defaults read io.github.clover0442.filelight 2> /dev/null | grep -i 'frame' | tr '\n' ' ' || true)
+          frames=$(defaults read io.github.clover0442.annulus 2> /dev/null | grep -i 'frame' | tr '\n' ' ' || true)
           echo "::notice title=Saved window frames ${{ matrix.runner }}::${frames:-none}"
           echo "::group::Saved preferences"
-          defaults read io.github.clover0442.filelight 2> /dev/null || true
+          defaults read io.github.clover0442.annulus 2> /dev/null || true
           echo "::endgroup::"
           echo "::group::Window fitter trace"
           cat build/window.log || true

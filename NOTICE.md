@@ -1,6 +1,6 @@
 # Notice
 
-This project is a macOS port of [Filelight](https://apps.kde.org/filelight), a KDE application.
+Annulus is a macOS port of [Filelight](https://apps.kde.org/filelight), a KDE application.
 It is not affiliated with or endorsed by KDE e.V. or the Filelight maintainers.
 
 ## Origin
@@ -43,5 +43,7 @@ The licence texts are in `LICENSES/`. Each source file states its licence in an 
 
 ## Name
 
-"Filelight" is the upstream project's name and is used here as a working name only.
+The app is called Annulus, not Filelight, so that it isn't mistaken for KDE's application or
+taken as endorsed by KDE. The scanning and layout library keeps the name `FilelightCore`
+because it is a port of Filelight's own code.
 The KDE icon and artwork are not used.

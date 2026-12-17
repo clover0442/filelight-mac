@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
-// SPDX-FileCopyrightText: 2026 Filelight for macOS contributors
+// SPDX-FileCopyrightText: 2026 Annulus contributors
 
 import XCTest
 
@@ -9,7 +9,7 @@ final class LaunchTests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
         let base = URL(fileURLWithPath: NSTemporaryDirectory()).resolvingSymlinksInPath()
-        fixture = base.appendingPathComponent("FilelightUITests-\(UUID().uuidString)", isDirectory: true)
+        fixture = base.appendingPathComponent("AnnulusUITests-\(UUID().uuidString)", isDirectory: true)
         try write("Alpha/one.bin", size: 300_000)
         try write("Alpha/two.bin", size: 100_000)
         try write("Beta/three.bin", size: 50_000)

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
-# SPDX-FileCopyrightText: 2026 Filelight for macOS contributors
+# SPDX-FileCopyrightText: 2026 Annulus contributors
 #
 # Builds a Universal release, signs it, packages a DMG and a zip, and publishes a GitHub
 # release when a tag like v0.1.0 is pushed.
@@ -46,7 +46,7 @@ jobs:
           set -o pipefail
           brew install xcodegen
           xcodegen generate --spec project.yml
-          xcodebuild -project Filelight.xcodeproj -scheme Filelight -configuration Release \
+          xcodebuild -project Annulus.xcodeproj -scheme Annulus -configuration Release \
             -destination 'generic/platform=macOS' -derivedDataPath build/DerivedData \
             MARKETING_VERSION="${{ steps.version.outputs.version }}" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
             build 2>&1 | python3 Tools/ci/annotate.py "Release build"
@@ -58,7 +58,7 @@ jobs:
           CERTIFICATE: ${{ secrets.SIGNING_CERTIFICATE_P12 }}
           PASSWORD: ${{ secrets.SIGNING_CERTIFICATE_PASSWORD }}
         run: |
-          app=build/DerivedData/Build/Products/Release/Filelight.app
+          app=build/DerivedData/Build/Products/Release/Annulus.app
           if [ -n "$CERTIFICATE" ]; then
             keychain="$RUNNER_TEMP/signing.keychain-db"
             security create-keychain -p "" "$keychain"
@@ -83,11 +83,11 @@ jobs:
         run: |
           version="${{ steps.version.outputs.version }}"
           mkdir -p dist/dmg
-          cp -R build/DerivedData/Build/Products/Release/Filelight.app dist/dmg/
+          cp -R build/DerivedData/Build/Products/Release/Annulus.app dist/dmg/
           ln -s /Applications dist/dmg/Applications
-          hdiutil create -volname "Filelight $version" -srcfolder dist/dmg -ov -format UDZO "dist/Filelight-$version.dmg"
-          ditto -c -k --keepParent build/DerivedData/Build/Products/Release/Filelight.app "dist/Filelight-$version.zip"
-          (cd dist && shasum -a 256 "Filelight-$version.dmg" "Filelight-$version.zip" > "Filelight-$version.sha256")
+          hdiutil create -volname "Annulus $version" -srcfolder dist/dmg -ov -format UDZO "dist/Annulus-$version.dmg"
+          ditto -c -k --keepParent build/DerivedData/Build/Products/Release/Annulus.app "dist/Annulus-$version.zip"
+          (cd dist && shasum -a 256 "Annulus-$version.dmg" "Annulus-$version.zip" > "Annulus-$version.sha256")
 
       - name: Publish the release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -96,13 +96,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="${{ steps.version.outputs.version }}"
-          gh release create "$GITHUB_REF_NAME" --draft --title "Filelight $version" \
+          gh release create "$GITHUB_REF_NAME" --draft --title "Annulus $version" \
             --notes "Not notarised: see the README for how to open it the first time." \
-            "dist/Filelight-$version.dmg" "dist/Filelight-$version.zip" "dist/Filelight-$version.sha256"
+            "dist/Annulus-$version.dmg" "dist/Annulus-$version.zip" "dist/Annulus-$version.sha256"
 
       - name: Keep the build (manual runs)
         if: "!startsWith(github.ref, 'refs/tags/v')"
         uses: actions/upload-artifact@v4
         with:
-          name: Filelight-${{ steps.version.outputs.version }}
+          name: Annulus-${{ steps.version.outputs.version }}
           path: dist/*.dmg

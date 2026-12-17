@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
-// SPDX-FileCopyrightText: 2026 Filelight for macOS contributors
+// SPDX-FileCopyrightText: 2026 Annulus contributors
 
 import AppKit
 import os
@@ -10,7 +10,7 @@ import SwiftUI
 /// with the whole inspector past the right edge; macOS 15 shrank the same window to fit.
 struct WindowFitter: NSViewRepresentable {
     /// Window sizing decisions, for `log stream --predicate 'category == "window"' --level debug`.
-    static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Filelight", category: "window")
+    static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Annulus", category: "window")
 
     func makeNSView(context: Context) -> FitterView { FitterView() }
     func updateNSView(_ nsView: FitterView, context: Context) {}

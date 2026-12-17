@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
-// SPDX-FileCopyrightText: 2026 Filelight for macOS contributors
+// SPDX-FileCopyrightText: 2026 Annulus contributors
 
 import FilelightCore
 import Foundation
@@ -55,7 +55,7 @@ final class ScanCoordinator {
         for url in remaining {
             pendingOpens.append(url)
             // Before the first window appears there is no action yet; that window claims it.
-            openWindow?.callAsFunction(id: FilelightApp.mainWindowID)
+            openWindow?.callAsFunction(id: AnnulusApp.mainWindowID)
         }
     }
 

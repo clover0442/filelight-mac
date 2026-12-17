@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
-// SPDX-FileCopyrightText: 2026 Filelight for macOS contributors
+// SPDX-FileCopyrightText: 2026 Annulus contributors
 
 import CoreGraphics
 import FilelightCore
 import Foundation
 import Testing
-@testable import Filelight
+@testable import Annulus
 
 /// A folder of real files for a test, removed afterwards.
 final class Fixture {
@@ -13,7 +13,7 @@ final class Fixture {
 
     init() throws {
         let base = URL(fileURLWithPath: NSTemporaryDirectory()).resolvingSymlinksInPath()
-        root = base.appendingPathComponent("FilelightAppTests-\(UUID().uuidString)", isDirectory: true)
+        root = base.appendingPathComponent("AnnulusAppTests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         try file("alpha/one.bin", size: 300_000)
         try file("alpha/two.bin", size: 100_000)
@@ -44,7 +44,7 @@ struct AppModelTests {
 
     init() throws {
         fixture = try Fixture()
-        let defaults = UserDefaults(suiteName: "FilelightAppTests-\(UUID().uuidString)")!
+        let defaults = UserDefaults(suiteName: "AnnulusAppTests-\(UUID().uuidString)")!
         model = AppModel(preferences: Preferences(defaults: defaults), coordinator: ScanCoordinator())
     }
 
@@ -232,7 +232,7 @@ struct AppModelTests {
 
     @Test func otherWindowsDropDeletedItems() async throws {
         let coordinator = ScanCoordinator()
-        let defaults = UserDefaults(suiteName: "FilelightAppTests-\(UUID().uuidString)")!
+        let defaults = UserDefaults(suiteName: "AnnulusAppTests-\(UUID().uuidString)")!
         let first = AppModel(preferences: Preferences(defaults: defaults), coordinator: coordinator)
         let second = AppModel(preferences: Preferences(defaults: defaults), coordinator: coordinator)
         first.open(path: fixture.path)
@@ -252,12 +252,12 @@ struct AppModelTests {
     @Test func defaultWindowFitsTheScreen() {
         // The 1024 by 768 display of the macOS 26 CI runner, below the menu bar and above the Dock.
         let small = CGRect(x: 0, y: 70, width: 1024, height: 668)
-        #expect(FilelightApp.defaultWindowSize(visibleFrame: small) == CGSize(width: 984, height: 628))
+        #expect(AnnulusApp.defaultWindowSize(visibleFrame: small) == CGSize(width: 984, height: 628))
         let large = CGRect(x: 0, y: 0, width: 1728, height: 1079)
-        #expect(FilelightApp.defaultWindowSize(visibleFrame: large) == CGSize(width: 1120, height: 740))
-        #expect(FilelightApp.defaultWindowSize(visibleFrame: nil) == CGSize(width: 1120, height: 740))
+        #expect(AnnulusApp.defaultWindowSize(visibleFrame: large) == CGSize(width: 1120, height: 740))
+        #expect(AnnulusApp.defaultWindowSize(visibleFrame: nil) == CGSize(width: 1120, height: 740))
         let tiny = CGRect(x: 0, y: 0, width: 800, height: 300)
-        #expect(FilelightApp.defaultWindowSize(visibleFrame: tiny) == CGSize(width: 860, height: 360))
+        #expect(AnnulusApp.defaultWindowSize(visibleFrame: tiny) == CGSize(width: 860, height: 360))
     }
 
     @Test func detailColumnDoesNotCountTheSidebarTwice() {

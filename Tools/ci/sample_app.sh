@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
-# SPDX-FileCopyrightText: 2026 Filelight for macOS contributors
+# SPDX-FileCopyrightText: 2026 Annulus contributors
 #
 # Takes a `sample` of a process every few seconds while it runs, so a hang during the UI tests
 # can be diagnosed afterwards with Tools/ci/main_thread_report.py. Runs until killed.
