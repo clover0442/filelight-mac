@@ -11,6 +11,9 @@ struct SettingsView: View {
     var body: some View {
         TabView {
             GeneralSettings()
+                // SwiftUI gave the grouped form about 370 points, so the window opened scrolled and
+                // hid the last section. This fits all of it and still fits a 1024 by 768 screen.
+                .frame(minHeight: 520)
                 .tabItem { Label("General", systemImage: "gearshape") }
             AppearanceSettings()
                 .tabItem { Label("Appearance", systemImage: "paintpalette") }
@@ -23,6 +26,8 @@ struct GeneralSettings: View {
     @Bindable private var preferences = Preferences.shared
     @State private var selectedExclusion: String?
     @State private var isChoosingExclusion = false
+    /// Read again whenever the app becomes active, such as on return from System Settings.
+    @State private var fullDiskAccess = Permissions.fullDiskAccessStatus()
     private let terminals = FileActions.terminalApplications()
 
     var body: some View {
@@ -30,6 +35,16 @@ struct GeneralSettings: View {
             Section {
                 Toggle("Scan other volumes mounted inside the folder", isOn: $preferences.scanAcrossMounts)
                 Toggle("Scan network volumes", isOn: $preferences.scanRemoteMounts)
+                LabeledContent("Full Disk Access") {
+                    HStack(spacing: 10) {
+                        switch fullDiskAccess {
+                        case .granted: Text("On")
+                        case .denied: Text("Off")
+                        case .unknown: Text("Unknown")
+                        }
+                        Button("Open Privacy & Security…") { Permissions.openFullDiskAccessSettings() }
+                    }
+                }
             } header: {
                 Text("Scanning")
             } footer: {
@@ -79,15 +94,11 @@ struct GeneralSettings: View {
                     }
                 }
             }
-
-            Section("Full Disk Access") {
-                LabeledContent("Status") {
-                    Text(Permissions.fullDiskAccessStatus() == .granted ? "On" : "Off")
-                }
-                Button("Open Privacy & Security…") { Permissions.openFullDiskAccessSettings() }
-            }
         }
         .formStyle(.grouped)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            fullDiskAccess = Permissions.fullDiskAccessStatus()
+        }
         .fileImporter(isPresented: $isChoosingExclusion, allowedContentTypes: [.folder]) { result in
             if case let .success(url) = result {
                 preferences.exclude(url.path(percentEncoded: false))
