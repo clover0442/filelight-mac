@@ -79,9 +79,11 @@ signature, so you need to grant access again after each rebuild.
 Filelight counts the space files take on disk (allocated size), like `du`, so sparse files count
 only what is stored. Hard links are counted once. Like upstream Filelight, it does not count the
 space folders themselves take, so totals can be a little below `du -sk`. iCloud files that are
-not downloaded count as zero and are never downloaded by a scan. APFS clones are counted in
-full for each copy, as Finder and `du` do. Scanning the startup disk does not count the Data volume twice through its
-firmlinks.
+not downloaded count as zero and are never downloaded by a scan. Unmodified APFS clones (from
+Finder's Duplicate or `cp -c`) share their storage, so they are counted once, like hard links;
+the other copies show as zero, and totals can be below Finder's. A clone that has since been
+edited counts in full, because macOS doesn't report which blocks it still shares. Scanning the
+startup disk does not count the Data volume twice through its firmlinks.
 
 ## Project layout
 

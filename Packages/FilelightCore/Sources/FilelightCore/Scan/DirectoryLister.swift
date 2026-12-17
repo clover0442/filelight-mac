@@ -28,9 +28,15 @@ public struct ListedEntry: Sendable, Equatable {
     public var isDataless: Bool
     /// `SF_FIRMLINK` (macOS system volume): the directory is really on another volume.
     public var isFirmlink: Bool
+    /// APFS clone group (`ATTR_CMNEXT_CLONEID`): files on one device with the same ID share all
+    /// of their data. Writing to a clone gives it a new ID. 0 when the file system doesn't say.
+    public var cloneID: UInt64
+    /// Files in the clone group (`ATTR_CMNEXT_CLONE_REFCNT`): 1 when not shared, 0 when unknown.
+    public var cloneCount: UInt32
 
     public init(kind: EntryKind, allocatedSize: UInt64 = 0, device: UInt64 = 0, inode: UInt64 = 0,
-                linkCount: UInt32 = 1, isDataless: Bool = false, isFirmlink: Bool = false) {
+                linkCount: UInt32 = 1, isDataless: Bool = false, isFirmlink: Bool = false,
+                cloneID: UInt64 = 0, cloneCount: UInt32 = 0) {
         self.kind = kind
         self.allocatedSize = allocatedSize
         self.device = device
@@ -38,6 +44,8 @@ public struct ListedEntry: Sendable, Equatable {
         self.linkCount = linkCount
         self.isDataless = isDataless
         self.isFirmlink = isFirmlink
+        self.cloneID = cloneID
+        self.cloneCount = cloneCount
     }
 }
 

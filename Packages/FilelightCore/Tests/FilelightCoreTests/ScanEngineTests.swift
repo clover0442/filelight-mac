@@ -85,6 +85,43 @@ import Glibc
     }
     #endif
 
+    #if canImport(Darwin)
+    /// Spike (b): unmodified APFS clones share a clone group and count once, like hard links,
+    /// but stay in the tree. A clone that has been written to gets its own group and counts in
+    /// full (the blocks it still shares can't be attributed).
+    @Test func unmodifiedClonesCountOnce() async throws {
+        let tree = try TemporaryDirectory()
+        try tree.file("a/original", bytes: 300_000)
+        try tree.directory("b")
+        guard clonefile(tree.path + "/a/original", tree.path + "/b/clone", 0) == 0,
+              clonefile(tree.path + "/a/original", tree.path + "/b/edited", 0) == 0 else {
+            return // not APFS; CI's temporary directory is
+        }
+        let edited = try #require(FileHandle(forWritingAtPath: tree.path + "/b/edited"))
+        try edited.write(contentsOf: Data(repeating: 0xA5, count: 8192))
+        try edited.close()
+        let root = realPath(tree.path)
+
+        for threads in [1, 4] {
+            let result = try await ScanEngine.scan(path: root, options: ScanOptions(threadCount: threads))
+            let scanned = result.tree
+            #expect(scanned.size(scanned.root) == allocatedSize(root + "/a/original") + allocatedSize(root + "/b/edited"),
+                    "threads \(threads)")
+            #expect(scanned.descendantCount(scanned.root) == 5, "threads \(threads)") // a, b and three files
+            var flagged: [String] = []
+            for folder in scanned.children(scanned.root) {
+                for file in scanned.children(folder) where scanned.flags(file).contains(.sharedClone) {
+                    #expect(scanned.size(file) == 0)
+                    flagged.append(scanned.name(file))
+                }
+            }
+            // Which of the two unmodified copies is counted depends on timing.
+            #expect(flagged == ["original"] || flagged == ["clone"], "threads \(threads): \(flagged)")
+            #expect(scanned.checkInvariants().isEmpty)
+        }
+    }
+    #endif
+
     @Test func skipPathsBecomeEmptyExcludedFolders() async throws {
         let tree = try TemporaryDirectory()
         try tree.file("keep/a", bytes: 5000)

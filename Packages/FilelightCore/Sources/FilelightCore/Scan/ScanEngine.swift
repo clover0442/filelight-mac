@@ -105,7 +105,10 @@ public final class ScanOperation: @unchecked Sendable {
     private let grafts: [[UInt8]: Int]
 
     private let queue = WorkQueue()
-    private let hardLinks = HardLinkRegistry()
+    private let hardLinks = CountedOnce()
+    /// Clone groups whose data has been counted (spike (b) in docs/spikes.md). Only unmodified
+    /// clones share a group; once written, a clone has its own ID and counts in full.
+    private let clones = CountedOnce()
     private let cancelled = Locked(false)
     private let shared = Locked(ScanProgress())
     private let lastPath = Locked<[UInt8]>([])
@@ -226,13 +229,19 @@ public final class ScanOperation: @unchecked Sendable {
                     case .skip:
                         return true
                     case .file:
-                        if entry.linkCount > 1, !hardLinks.insert(device: entry.device, inode: entry.inode) {
+                        if entry.linkCount > 1, !hardLinks.insert(device: entry.device, id: entry.inode) {
                             return true // another link to this inode was already counted
                         }
-                        let size = entry.isDataless ? 0 : entry.allocatedSize
+                        var size = entry.isDataless ? 0 : entry.allocatedSize
+                        var flags: NodeFlags = entry.isDataless ? .dataless : []
+                        if entry.cloneCount > 1, !entry.isDataless,
+                           !clones.insert(device: entry.device, id: entry.cloneID) {
+                            size = 0 // a clone sharing this data was already counted
+                            flags.insert(.sharedClone)
+                        }
                         let nameStart = worker.intern(nameBuffer)
                         worker.files.append(FileRecord(size: size, nameStart: nameStart, nameLength: UInt16(nameBuffer.count),
-                                                       flags: entry.isDataless ? .dataless : []))
+                                                       flags: flags))
                         files += 1
                         bytes += size
                     case .directory:
@@ -548,18 +557,20 @@ final class WorkQueue: @unchecked Sendable {
     }
 }
 
-/// Inodes with more than one link that have been counted already, across the whole scan.
-final class HardLinkRegistry: @unchecked Sendable {
+/// Per-device IDs counted already, across the whole scan: inodes with more than one hard link,
+/// or APFS clone groups. Subtrees reused from earlier scans (grafts) aren't in it, so a link or
+/// clone with one copy inside a graft and one outside counts twice, as upstream's would.
+final class CountedOnce: @unchecked Sendable {
     private struct Key: Hashable {
         let device: UInt64
-        let inode: UInt64
+        let id: UInt64
     }
 
     private let shards: [Locked<Set<Key>>] = (0 ..< 64).map { _ in Locked([]) }
 
-    /// - Returns: `true` the first time an inode is seen.
-    func insert(device: UInt64, inode: UInt64) -> Bool {
-        let shard = shards[Int(truncatingIfNeeded: (inode ^ (inode >> 17) ^ device) & 63)]
-        return shard.withLock { $0.insert(Key(device: device, inode: inode)).inserted }
+    /// - Returns: `true` the first time an ID is seen.
+    func insert(device: UInt64, id: UInt64) -> Bool {
+        let shard = shards[Int(truncatingIfNeeded: (id ^ (id >> 17) ^ device) & 63)]
+        return shard.withLock { $0.insert(Key(device: device, id: id)).inserted }
     }
 }

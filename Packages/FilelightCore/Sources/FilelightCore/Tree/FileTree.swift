@@ -38,6 +38,9 @@ public struct NodeFlags: OptionSet, Hashable, Sendable {
     public static let dataless = NodeFlags(rawValue: 1 << 3)
     /// The entry was removed with ``FileTree/remove(_:)`` and is no longer reachable.
     public static let removed = NodeFlags(rawValue: 1 << 4)
+    /// An APFS clone whose data another file in the scan shares and was counted for; counted as
+    /// zero here, the way a second hard link is left out.
+    public static let sharedClone = NodeFlags(rawValue: 1 << 5)
 }
 
 /// One arena record. Kept at 32 bytes; see `FileTreeLayoutTests`.

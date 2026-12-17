@@ -13,11 +13,16 @@ import Darwin
 /// - `u_int32_t` ATTR_CMN_ERROR ("will be after ATTR_CMN_RETURNED_ATTRS")
 /// - the remaining common attributes in the order the man page lists them, then file attributes
 ///
+/// - with `FSOPT_ATTR_CMN_EXTENDED`, the extended common attributes (`forkattr`) after those
+///
 /// `FSOPT_PACK_INVAL_ATTRS` makes every requested attribute present (invalid ones hold default
 /// values), so the layout is fixed. Attributes are only 4-byte aligned, hence `loadUnaligned`.
 public final class BulkAttributeLister: DirectoryLister {
     private static let bufferSize = 256 * 1024
     private let buffer: UnsafeMutableRawPointer
+    /// Asks for APFS clone IDs and counts, so clones can be counted once. Turned off for the rest
+    /// of the scan if the kernel rejects the request (attributes it doesn't know give EINVAL).
+    private var requestsCloneAttributes = true
 
     public init() {
         buffer = UnsafeMutableRawPointer.allocate(byteCount: Self.bufferSize, alignment: 8)
@@ -31,6 +36,26 @@ public final class BulkAttributeLister: DirectoryLister {
         attrgroup_t(truncatingIfNeeded: value)
     }
 
+    /// Extended common attributes, in buffer order: `u_int64_t` clone ID, `u_int32_t` clone count.
+    private static let cloneAttributes = bits(ATTR_CMNEXT_CLONEID) | bits(ATTR_CMNEXT_CLONE_REFCNT)
+
+    private static func request(withClones: Bool) -> attrlist {
+        var request = attrlist()
+        request.bitmapcount = u_short(ATTR_BIT_MAP_COUNT)
+        request.commonattr = bits(ATTR_CMN_RETURNED_ATTRS) | bits(ATTR_CMN_ERROR)
+            | bits(ATTR_CMN_NAME) | bits(ATTR_CMN_DEVID) | bits(ATTR_CMN_OBJTYPE)
+            | bits(ATTR_CMN_FLAGS) | bits(ATTR_CMN_FILEID)
+        request.fileattr = bits(ATTR_FILE_LINKCOUNT) | bits(ATTR_FILE_ALLOCSIZE)
+        if withClones { request.forkattr = cloneAttributes }
+        return request
+    }
+
+    private static func options(withClones: Bool) -> UInt64 {
+        var options = UInt64(truncatingIfNeeded: FSOPT_PACK_INVAL_ATTRS) | UInt64(truncatingIfNeeded: FSOPT_NOFOLLOW)
+        if withClones { options |= UInt64(truncatingIfNeeded: FSOPT_ATTR_CMN_EXTENDED) }
+        return options
+    }
+
     // vtype values from sys/vnode.h
     private static let typeRegular: UInt32 = 1 // VREG
     private static let typeDirectory: UInt32 = 2 // VDIR
@@ -40,21 +65,24 @@ public final class BulkAttributeLister: DirectoryLister {
         guard fd >= 0 else { return errno }
         defer { close(fd) }
 
-        var request = attrlist()
-        request.bitmapcount = u_short(ATTR_BIT_MAP_COUNT)
-        request.commonattr = Self.bits(ATTR_CMN_RETURNED_ATTRS) | Self.bits(ATTR_CMN_ERROR)
-            | Self.bits(ATTR_CMN_NAME) | Self.bits(ATTR_CMN_DEVID) | Self.bits(ATTR_CMN_OBJTYPE)
-            | Self.bits(ATTR_CMN_FLAGS) | Self.bits(ATTR_CMN_FILEID)
-        request.fileattr = Self.bits(ATTR_FILE_LINKCOUNT) | Self.bits(ATTR_FILE_ALLOCSIZE)
-        let options = UInt64(truncatingIfNeeded: FSOPT_PACK_INVAL_ATTRS) | UInt64(truncatingIfNeeded: FSOPT_NOFOLLOW)
+        var withClones = requestsCloneAttributes
+        var listedAny = false
+        var request = Self.request(withClones: withClones)
 
         while true {
-            let count = getattrlistbulk(fd, &request, buffer, Self.bufferSize, options)
+            let count = getattrlistbulk(fd, &request, buffer, Self.bufferSize, Self.options(withClones: withClones))
             if count < 0 {
                 if errno == EINTR { continue }
+                if errno == EINVAL, withClones, !listedAny {
+                    requestsCloneAttributes = false
+                    withClones = false
+                    request = Self.request(withClones: false)
+                    continue
+                }
                 return errno
             }
             if count == 0 { return 0 }
+            listedAny = true
 
             var entryStart = UnsafeRawPointer(buffer)
             for _ in 0 ..< Int(count) {
@@ -87,11 +115,19 @@ public final class BulkAttributeLister: DirectoryLister {
                 // with FSOPT_PACK_INVAL_ATTRS (seen on macOS 26), so only read them for the rest.
                 var linkCount: UInt32 = 1
                 var allocatedSize: Int64 = 0
+                var cloneID: UInt64 = 0
+                var cloneCount: UInt32 = 0
                 if objectType != Self.typeDirectory {
                     linkCount = cursor.loadUnaligned(as: UInt32.self)
                     cursor += MemoryLayout<UInt32>.size
                     allocatedSize = cursor.loadUnaligned(as: Int64.self) // off_t
                     cursor += MemoryLayout<Int64>.size
+                    let cloneBytes = MemoryLayout<UInt64>.size + MemoryLayout<UInt32>.size
+                    if withClones, cursor + cloneBytes <= entryStart + length,
+                       returned.forkattr & Self.cloneAttributes == Self.cloneAttributes {
+                        cloneID = cursor.loadUnaligned(as: UInt64.self)
+                        cloneCount = cursor.loadUnaligned(fromByteOffset: MemoryLayout<UInt64>.size, as: UInt32.self)
+                    }
                 }
 
                 let nameLength = max(0, nameLengthWithNUL - 1)
@@ -118,7 +154,9 @@ public final class BulkAttributeLister: DirectoryLister {
                         inode: fileID,
                         linkCount: max(1, linkCount),
                         isDataless: fileFlags & BSDFileFlags.dataless != 0,
-                        isFirmlink: fileFlags & BSDFileFlags.firmlink != 0
+                        isFirmlink: fileFlags & BSDFileFlags.firmlink != 0,
+                        cloneID: cloneID,
+                        cloneCount: cloneCount
                     )
                 }
                 if !body(name, entry) { return 0 }

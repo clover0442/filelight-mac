@@ -116,6 +116,12 @@ struct InspectorHeader: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
+            if tree.flags(node).contains(.sharedClone) {
+                // An APFS clone: its data is shared with a copy whose size already includes it.
+                Label("Shares its storage with a copy counted elsewhere", systemImage: "square.on.square")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
             if tree.flags(node).contains(.excluded) {
                 Label("Excluded from scans", systemImage: "eye.slash")
                     .font(.callout)

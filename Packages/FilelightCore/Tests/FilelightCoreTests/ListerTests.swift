@@ -119,8 +119,16 @@ func allListers() -> [(String, any DirectoryLister)] {
         try tree.directory("many/sub")
         for path in [tree.path, tree.path + "/many", tree.path + "/Con 자백"] {
             let (posixError, posix) = listAll(POSIXLister(), path)
-            let (bulkError, bulk) = listAll(BulkAttributeLister(), path)
+            let (bulkError, listed) = listAll(BulkAttributeLister(), path)
             #expect(posixError == 0 && bulkError == 0)
+            // Only the bulk lister knows about clones; none of these files is one.
+            #expect(listed.allSatisfy { $0.entry.kind != .file || $0.entry.cloneCount <= 1 })
+            let bulk = listed.map { item in
+                var item = item
+                item.entry.cloneID = 0
+                item.entry.cloneCount = 0
+                return item
+            }
             #expect(posix.map(\.name) == bulk.map(\.name))
             let differences = zip(posix, bulk).filter { $0 != $1 }.prefix(5).map { "\($0) / \($1)" }
             #expect(differences.isEmpty, "posix / bulk: \(differences.joined(separator: "; "))")

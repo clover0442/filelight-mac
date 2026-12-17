@@ -20,7 +20,8 @@ for macOS. Parts that follow upstream's logic closely carry upstream's copyright
 | `Tools/reference-layout/reference_layout.cpp` | `src/radialMap/map.cpp`, with Qt types replaced |
 | `Packages/FilelightCore/Tests/` | `autotests/` |
 
-The upstream translations in `po/` are kept so they can be imported into the Mac string catalog.
+The upstream translations in `po/` are kept for a later pass that adapts them to the Mac app's
+strings: only 9 of its 119 strings match an upstream string exactly today.
 
 ## Upstream authors
 

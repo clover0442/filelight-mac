@@ -62,7 +62,11 @@ same call it already makes. What that allows:
 - **Private size is still useful on its own:** it is the space that deleting the file frees,
   which is worth showing in the inspector next to its size.
 
-Clones still count in full until the counting rule is decided.
+*Decision:* unmodified clones count once. The bulk lister asks for `ATTR_CMNEXT_CLONEID` and
+`ATTR_CMNEXT_CLONE_REFCNT` (not the private size, which could be costly to compute for every
+file), and the scan counts the first file of each clone group in full and the others as zero,
+flagged `sharedClone` so the inspector can say why. A kernel that rejects these attributes with
+EINVAL gets the old request for the rest of the scan. Edited clones count in full.
 
 ## (c) Dataless files are never downloaded
 
@@ -80,13 +84,45 @@ Clones still count in full until the counting rule is decided.
 *Decides:* whether release builds signed with one self-signed certificate keep Full Disk Access
 after an update. Ad-hoc signatures do not (TCC records the code hash).
 
-1. Create a code-signing certificate in **Keychain Access › Certificate Assistant › Create a
-   Certificate** (type: Code Signing).
-2. Build twice with a change between builds, signing each with
-   `codesign --force --deep --options runtime --sign "<certificate name>" Filelight.app`.
-3. Grant Full Disk Access to build 1, replace it with build 2 in `/Applications`, and scan
-   `~/Library/Mail`.
-4. Check `codesign -d -r- Filelight.app` for the designated requirement both times.
+The certificate isn't tied to the app's name, so the spike can run now. Full Disk Access is
+tied to the bundle ID and the certificate, though: settle the name and bundle ID before the
+first release, because changing either afterwards makes every user grant access again.
+
+1. In **Keychain Access › Certificate Assistant › Create a Certificate…**, name it (for example
+   "Filelight Release"), choose Identity Type **Self Signed Root** and Certificate Type **Code
+   Signing**, and tick **Let me override defaults** to set the validity period to 3650 days. The
+   default is one year, and a renewed certificate is a new identity.
+2. Build, sign and install build 1:
+   `make build`, then
+   `codesign --force --options runtime --sign "Filelight Release" build/DerivedData/Build/Products/Release/Filelight.app`,
+   and copy the app to `/Applications`.
+3. Open it, grant Full Disk Access in **System Settings › Privacy & Security › Full Disk
+   Access**, and scan `~/Library/Mail` (it should have no unreadable folders).
+4. Change something small (any string), build and sign build 2 the same way, replace the copy
+   in `/Applications`, open it and scan `~/Library/Mail` again.
+5. Compare `codesign -d -r- /Applications/Filelight.app` for both builds: the designated
+   requirement should be the same.
+
+If build 2 still reads `~/Library/Mail` without a new grant, the certificate works. Export it for
+the release workflow:
+
+1. In Keychain Access, under **My Certificates**, Control-click the certificate (it must show
+   its private key), choose **Export**, and save `Filelight Release.p12` with a strong password.
+2. Add it as the two repository secrets `release.yml` reads, with the GitHub CLI on the Mac:
+
+```bash
+base64 -i "Filelight Release.p12" | gh secret set SIGNING_CERTIFICATE_P12 --repo clover0442/filelight-mac
+```
+
+```bash
+gh secret set SIGNING_CERTIFICATE_PASSWORD --repo clover0442/filelight-mac
+```
+
+   (The second command prompts for the password.) Or add them in the repository's
+   **Settings › Secrets and variables › Actions**.
+3. Keep the `.p12` and its password somewhere safe, such as a password manager, then delete the
+   exported file. Losing the certificate means a new identity, and every user granting Full
+   Disk Access once more.
 
 *Outcome:* not run yet. If access is lost, release notes must include a re-grant step.
 
